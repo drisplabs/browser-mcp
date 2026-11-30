@@ -43,7 +43,7 @@ Cold start (browser launch plus the first `navigate`) is reported separately and
 
 The run exits 0 even when it finds regressions. Pass `--fail-on-regression` to exit 1, for use in a future CI gate. To compare two saved runs without re-running: `node bench/compare.mjs <new.json> [<old.json>]`.
 
-Refresh the baseline (`npm run bench:baseline`) when a change makes things intentionally slower or faster, and when you move to a different machine. Timings are only comparable on the same hardware. The `meta` block of each result records the git sha, Node, Chrome, OS and CPU. Run on an idle machine, on AC power.
+Refresh the baseline (`npm run bench:baseline`) when a change makes things intentionally slower or faster, and when you move to a different machine. Timings are only comparable on the same hardware. The `meta` block of each result records the git sha, Node, Chrome, OS and CPU. Run on an idle machine, on AC power. `bench:baseline` refuses a filtered run, a run where any scenario had an errored iteration, and a run with fewer than 10 iterations or 2 warmups.
 
 ## Adding a scenario
 

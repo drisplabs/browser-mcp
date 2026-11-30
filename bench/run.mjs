@@ -464,11 +464,18 @@ async function main() {
   console.log('\n' + formatTable(results) + '\n');
   console.log(`Results: ${outFile}`);
 
-  const failed = Object.values(results.scenarios).filter((s) => s.n === 0).length;
+  // A scenario with any errored iteration counts as failed: its percentiles come
+  // from a biased subset, so it must not pass or become the baseline.
+  const failed = Object.values(results.scenarios).filter((s) => s.n === 0 || s.errors > 0).length;
 
   if (opts.saveBaseline) {
     if (opts.filter) throw new Error('Refusing to save a filtered run as the baseline.');
     if (failed) throw new Error(`Refusing to save a baseline with ${failed} failed scenario(s).`);
+    if (opts.iterations < 10 || opts.warmup < 2) {
+      throw new Error(
+        `Refusing to save a baseline with --iterations ${opts.iterations} --warmup ${opts.warmup}; use at least 10 and 2.`
+      );
+    }
     writeFileSync(DEFAULT_BASELINE, JSON.stringify(results, null, 2) + '\n');
     console.log(`Baseline saved: ${DEFAULT_BASELINE}`);
     return 0;
