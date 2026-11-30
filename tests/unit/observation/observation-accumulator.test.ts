@@ -4,8 +4,6 @@
  * Tests for the observation accumulator class that manages DOM observation capture.
  */
 
-/* eslint-disable @typescript-eslint/unbound-method */
-
 import { describe, it, expect, beforeEach } from 'vitest';
 import { ObservationAccumulator } from '../../../src/observation/observation-accumulator.js';
 import type { RawMutationEntry } from '../../../src/observation/observation.types.js';

@@ -164,7 +164,7 @@ export class PuppeteerCdpClient implements CdpClient {
     this.eventHandlers.get(event)!.add(handler);
 
     // Puppeteer CDPSession uses typed events, but we need to handle any event name
-    this.session.on(event as Parameters<CDPSession['on']>[0], handler as () => void);
+    this.session.on(event, handler as () => void);
   }
 
   /**
@@ -178,7 +178,7 @@ export class PuppeteerCdpClient implements CdpClient {
       this.eventHandlers.delete(event);
     }
 
-    this.session.off(event as Parameters<CDPSession['off']>[0], handler as () => void);
+    this.session.off(event, handler as () => void);
   }
 
   /**
@@ -237,7 +237,7 @@ export class PuppeteerCdpClient implements CdpClient {
     for (const [event, handlers] of this.eventHandlers) {
       for (const handler of handlers) {
         try {
-          this.session.off(event as Parameters<CDPSession['off']>[0], handler as () => void);
+          this.session.off(event, handler as () => void);
         } catch (err) {
           // Handler may already be removed
           this.logger.debug('Failed to remove event handler during cleanup', {

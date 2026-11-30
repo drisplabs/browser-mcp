@@ -18,7 +18,7 @@ function makeNode(overrides: Partial<ReadableNode> = {}): ReadableNode {
     state: { visible: true, enabled: true },
     find: { primary: '#test', alternates: [] },
     ...overrides,
-  } as ReadableNode;
+  };
 }
 
 describe('INCLUSIVE_OVERLAY_LAYERS', () => {

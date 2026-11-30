@@ -39,7 +39,7 @@ function createNode(
       visible: true,
       enabled: true,
     },
-    attributes: attributes as ReadableNode['attributes'],
+    attributes: attributes,
     ...rest,
   };
 }

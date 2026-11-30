@@ -91,7 +91,7 @@ export class MockCdpClient implements CdpClient {
       const handler = this.responses.get(method);
       // If handler is a function, call it with params
       if (typeof handler === 'function') {
-        return (handler as (params?: Record<string, unknown>) => unknown)(params) as T;
+        return handler(params) as T;
       }
       return handler as T;
     }

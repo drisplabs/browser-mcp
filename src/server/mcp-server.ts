@@ -141,7 +141,7 @@ export class BrowserAutomationServer
     this.server.server.setRequestHandler(SetLevelRequestSchema, (request) => {
       const logger = getLogger();
       const { level } = request.params;
-      logger.setMinLevel(level as LogLevel);
+      logger.setMinLevel(level);
       logger.info(`Log level set to: ${level}`);
       return {};
     });

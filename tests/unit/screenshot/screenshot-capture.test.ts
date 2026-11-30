@@ -1,7 +1,7 @@
 /**
  * Screenshot Capture Service Tests
  */
-/* eslint-disable @typescript-eslint/unbound-method */
+
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { CdpClient } from '../../../src/cdp/cdp-client.interface.js';
 

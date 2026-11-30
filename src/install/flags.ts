@@ -43,7 +43,7 @@ export function parseInstallFlags(argv: string[]): ParsedInstallFlags {
       case '--scope': {
         const val = argv[++i] ?? 'project';
         if (val === 'user' || val === 'global') {
-          flags.scope = val as InstallScope;
+          flags.scope = val;
         } else {
           flags.scope = 'project';
         }

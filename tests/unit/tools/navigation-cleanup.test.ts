@@ -4,7 +4,7 @@
  * Verifies that navigation tools properly clear the dependency tracker
  * via the ToolContext interface.
  */
-/* eslint-disable @typescript-eslint/unbound-method */
+
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createTestToolContext } from '../../helpers/test-tool-context.js';
 import type { ToolContext } from '../../../src/tools/tool-context.types.js';

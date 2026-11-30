@@ -891,7 +891,7 @@ export class SessionManager {
     // Save the WebSocket endpoint before disconnecting (for potential reconnection)
     try {
       if ('wsEndpoint' in this.browser && typeof this.browser.wsEndpoint === 'function') {
-        this._lastWsEndpoint = (this.browser.wsEndpoint as () => string)();
+        this._lastWsEndpoint = this.browser.wsEndpoint();
       }
     } catch {
       // wsEndpoint may not be available (e.g., pipe transport)
