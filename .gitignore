@@ -27,6 +27,7 @@ build/
 
 # Testing
 coverage/
+bench/results/
 .nyc_output/
 
 # Logs

@@ -14,6 +14,7 @@ import type { StateResponse } from '../state/types.js';
 import type { ClickOutcome } from '../state/element-ref.types.js';
 import type { RuntimeHealth } from '../state/health.types.js';
 import { ATTACHMENT_SIGNIFICANCE_THRESHOLD } from '../observation/observation.types.js';
+import { span } from '../lib/bench-trace.js';
 
 import type { ToolContext } from './tool-context.types.js';
 import { computeObservedEffect } from './effect-tracker.js';
@@ -104,7 +105,7 @@ export async function executeAction(
 
   // Execute action - if this throws, we catch and return error
   try {
-    await action();
+    await span('action', action);
   } catch (err) {
     success = false;
     error = err instanceof Error ? err.message : String(err);
@@ -114,9 +115,9 @@ export async function executeAction(
   await stabilizeAfterAction(handle.page);
 
   // Capture observations from the action window
-  const observations = await ctx
-    .getObservationAccumulator()
-    .getObservations(handle.page, actionStartTime);
+  const observations = await span('observations', () =>
+    ctx.getObservationAccumulator().getObservations(handle.page, actionStartTime)
+  );
 
   // Capture snapshot
   const capture = captureSnapshot ?? (() => captureSnapshotFallback(handle));
@@ -190,7 +191,7 @@ export async function executeActionWithRetry(
 
   // Try the action
   try {
-    await action(node.backend_node_id);
+    await span('action', () => action(node.backend_node_id));
   } catch (err) {
     // Check if this is a stale element error
     if (isStaleElementError(err)) {
@@ -233,9 +234,9 @@ export async function executeActionWithRetry(
   await stabilizeAfterAction(handle.page);
 
   // Capture observations from the action window
-  const observations = await ctx
-    .getObservationAccumulator()
-    .getObservations(handle.page, actionStartTime);
+  const observations = await span('observations', () =>
+    ctx.getObservationAccumulator().getObservations(handle.page, actionStartTime)
+  );
 
   // Capture final snapshot
   const captureResult = await capture();
@@ -330,7 +331,7 @@ export async function executeActionWithOutcome(
 
   // Try the action
   try {
-    await action(node.backend_node_id);
+    await span('action', () => action(node.backend_node_id));
 
     // Action succeeded - check if navigation occurred
     const postClickState = await captureNavigationState(handle);
@@ -381,9 +382,9 @@ export async function executeActionWithOutcome(
   await stabilizeAfterAction(handle.page);
 
   // Capture observations from the action window
-  const observations = await ctx
-    .getObservationAccumulator()
-    .getObservations(handle.page, actionStartTime);
+  const observations = await span('observations', () =>
+    ctx.getObservationAccumulator().getObservations(handle.page, actionStartTime)
+  );
 
   // Capture final snapshot
   const captureResult = await capture();

@@ -24,6 +24,7 @@ import { observationAccumulator } from '../observation/index.js';
 import { waitForNetworkQuiet, NAVIGATION_NETWORK_IDLE_TIMEOUT_MS } from './page-stabilization.js';
 import { getOrCreateTracker, removeTracker } from './page-network-tracker.js';
 import { getOrCreateRecorder, removeRecorder } from './page-network-recorder.js';
+import { span } from '../lib/bench-trace.js';
 import { getOrCreateDialogManager, removeDialogManager } from '../non-dom/dialog-manager.js';
 import { getOrCreateDownloadManager, removeDownloadManager } from '../non-dom/download-manager.js';
 import {
@@ -724,7 +725,7 @@ export class SessionManager {
 
     try {
       // Wait for DOM ready first (fast baseline)
-      await handle.page.goto(url, { waitUntil: 'domcontentloaded' });
+      await span('action', () => handle.page.goto(url, { waitUntil: 'domcontentloaded' }));
 
       // Mark navigation on tracker and recorder (bumps generation to ignore stale events)
       const tracker = getOrCreateTracker(handle.page);
@@ -733,9 +734,8 @@ export class SessionManager {
       recorder.markNavigation();
 
       // Then wait for network to settle (catches API calls)
-      const networkIdle = await waitForNetworkQuiet(
-        handle.page,
-        NAVIGATION_NETWORK_IDLE_TIMEOUT_MS
+      const networkIdle = await span('stabilize', () =>
+        waitForNetworkQuiet(handle.page, NAVIGATION_NETWORK_IDLE_TIMEOUT_MS)
       );
       if (!networkIdle) {
         this.logger.debug('Network did not reach idle state', { page_id, url });

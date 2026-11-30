@@ -45,6 +45,7 @@ export default tseslint.config(
       'dist/',
       'node_modules/',
       'scripts/',
+      'bench/',
       'build/',
       'coverage/',
       '*.js',

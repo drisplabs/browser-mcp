@@ -10,6 +10,7 @@
 
 import { isCompositeResult, isImageResult, isFileResult } from '../tools/tool-result.types.js';
 import { getLogger } from '../shared/services/logging.service.js';
+import { traceToolCall, spanSync } from '../lib/bench-trace.js';
 import { BrowserSessionError } from '../shared/errors/browser-session.error.js';
 
 /** MCP text content */
@@ -181,21 +182,26 @@ export function wrapToolHandler<T>(
   hasOutputSchema: boolean
 ): (input: T) => Promise<FormattedToolResult> {
   const logger = getLogger();
-  return async (input: T) => {
-    const startTime = Date.now();
-    logger.debug(`Executing tool: ${name}`);
-    try {
-      const result = await handler(input);
-      const executionTime = Date.now() - startTime;
-      logger.debug(`Tool ${name} completed in ${executionTime}ms`);
-      return formatToolResult(result, hasOutputSchema);
-    } catch (error) {
-      const executionTime = Date.now() - startTime;
-      logger.error(
-        `Tool ${name} failed after ${executionTime}ms`,
-        error instanceof Error ? error : undefined
-      );
-      return formatToolError(error);
-    }
-  };
+  return (input: T) =>
+    traceToolCall(
+      name,
+      async () => {
+        const startTime = Date.now();
+        logger.debug(`Executing tool: ${name}`);
+        try {
+          const result = await handler(input);
+          const executionTime = Date.now() - startTime;
+          logger.debug(`Tool ${name} completed in ${executionTime}ms`);
+          return spanSync('render', () => formatToolResult(result, hasOutputSchema));
+        } catch (error) {
+          const executionTime = Date.now() - startTime;
+          logger.error(
+            `Tool ${name} failed after ${executionTime}ms`,
+            error instanceof Error ? error : undefined
+          );
+          return formatToolError(error);
+        }
+      },
+      (r) => !r.isError
+    );
 }

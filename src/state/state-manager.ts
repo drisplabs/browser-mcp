@@ -27,6 +27,7 @@ import type {
 import { computeEid, resolveEidCollision } from './element-identity.js';
 import { detectLayers } from './layer-detector.js';
 import { computeDiff } from './diff-engine.js';
+import { spanSync } from '../lib/bench-trace.js';
 import { selectActionables, isInteractiveKind, isLiveRegionKind } from './actionables-filter.js';
 import { getNodeLayer, INCLUSIVE_OVERLAY_LAYERS } from './node-layer.js';
 import { extractAtoms } from './atoms-extractor.js';
@@ -141,7 +142,7 @@ export class StateManager {
     this.isProcessing = true;
 
     try {
-      const response = this.doGenerateResponse(snapshot, options);
+      const response = spanSync('state_response', () => this.doGenerateResponse(snapshot, options));
 
       // Check if there's a pending snapshot that came in during processing
       if (this.pendingSnapshot) {

@@ -44,6 +44,10 @@ npx vitest run tests/unit/browser/session-manager.test.ts
 # Run tests matching pattern
 npx vitest run -t "should launch with default options"
 
+# Benchmark (real headless Chrome; see docs/benchmarking.md)
+npm run bench              # Per-tool latency + phase breakdown, diffed against bench/baseline.json
+npm run bench:baseline     # Re-record the committed baseline
+
 # Debug/inspect
 npm run mcp:inspect        # MCP protocol inspector
 ```

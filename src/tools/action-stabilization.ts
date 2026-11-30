@@ -8,6 +8,7 @@
 
 import type { Page } from 'puppeteer-core';
 import { stabilizeDom, type StabilizationResult } from '../delta/dom-stabilizer.js';
+import { span } from '../lib/bench-trace.js';
 import type { PageHandle } from '../browser/page-registry.js';
 import type { BaseSnapshot } from '../snapshot/snapshot.types.js';
 import type { RuntimeHealth } from '../state/health.types.js';
@@ -36,9 +37,16 @@ import {
  * @param networkTimeoutMs - Optional custom timeout for network idle (default: 3000ms)
  * @returns Stabilization result with status
  */
-export async function stabilizeAfterAction(
+export function stabilizeAfterAction(
   page: Page,
   networkTimeoutMs: number = ACTION_NETWORK_IDLE_TIMEOUT_MS
+): Promise<StabilizationResult> {
+  return span('stabilize', () => stabilizeAfterActionImpl(page, networkTimeoutMs));
+}
+
+async function stabilizeAfterActionImpl(
+  page: Page,
+  networkTimeoutMs: number
 ): Promise<StabilizationResult> {
   // Step 1: Try MutationObserver-based DOM stabilization first
   const result = await stabilizeDom(page);

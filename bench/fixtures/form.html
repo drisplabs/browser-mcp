@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bench: Contact Form</title>
+  </head>
+  <body>
+    <main>
+      <h1>Contact us</h1>
+      <form id="contact" aria-label="Contact form" onsubmit="event.preventDefault()">
+        <label for="name">Full name</label>
+        <input id="name" name="name" type="text" required />
+
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" required />
+
+        <label for="country">Country</label>
+        <select id="country" name="country">
+          <option value="">Choose a country</option>
+          <option value="in">India</option>
+          <option value="us">United States</option>
+          <option value="de">Germany</option>
+          <option value="jp">Japan</option>
+        </select>
+
+        <label for="topic">Topic</label>
+        <select id="topic" name="topic">
+          <option value="sales">Sales</option>
+          <option value="support">Support</option>
+        </select>
+
+        <label for="message">Message</label>
+        <textarea id="message" name="message" rows="4"></textarea>
+
+        <label
+          ><input id="subscribe" name="subscribe" type="checkbox" /> Subscribe to updates</label
+        >
+
+        <button type="submit">Send message</button>
+      </form>
+    </main>
+  </body>
+</html>
