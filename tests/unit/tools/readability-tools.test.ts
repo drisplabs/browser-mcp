@@ -173,7 +173,6 @@ describe('readPage handler', () => {
 
     await readPage({ page_id: 'custom-page' }, ctx);
 
-    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(ctx.resolveExistingPage).toHaveBeenCalledWith('custom-page');
   });
 
@@ -182,7 +181,6 @@ describe('readPage handler', () => {
 
     await readPage({}, ctx);
 
-    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(ctx.resolveExistingPage).toHaveBeenCalledWith(undefined);
   });
 });

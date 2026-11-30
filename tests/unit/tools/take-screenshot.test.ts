@@ -303,7 +303,6 @@ describe('takeScreenshot', () => {
 
     await takeScreenshot({ page_id: 'page-1' }, ctx);
 
-    // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(ctx.resolveExistingPage).toHaveBeenCalledWith('page-1');
   });
 });

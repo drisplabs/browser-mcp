@@ -41,7 +41,7 @@ function createSnapshot(nodes: Partial<ReadableNode>[]): BaseSnapshot {
         ...n.state,
       },
       ...n,
-    })) as ReadableNode[],
+    })),
   };
 }
 

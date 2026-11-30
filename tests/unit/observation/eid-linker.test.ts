@@ -64,12 +64,12 @@ function createReadableNode(overrides: Partial<ReadableNode> = {}): ReadableNode
     backend_node_id: 123,
     frame_id: 'frame1',
     loader_id: 'loader1',
-    kind: 'generic' as NodeKind,
+    kind: 'generic',
     label: 'Test node',
     where: { region: 'main' },
     layout: { bbox: { x: 0, y: 0, w: 100, h: 50 } },
     ...overrides,
-  } as ReadableNode;
+  };
 }
 
 function createSnapshot(nodes: ReadableNode[]): BaseSnapshot {

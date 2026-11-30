@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/unbound-method */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { SessionRouter } from '../../../src/gateway/session-router.js';
 import { SessionController } from '../../../src/session/session-controller.js';

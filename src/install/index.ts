@@ -65,7 +65,7 @@ async function applyAdapters(
 
   for (const adapter of adapters) {
     const scope =
-      adapter.scopes.includes('global' as never) && !adapter.scopes.includes(flags.scope as never)
+      adapter.scopes.includes('global') && !adapter.scopes.includes(flags.scope)
         ? 'global'
         : flags.scope;
     try {

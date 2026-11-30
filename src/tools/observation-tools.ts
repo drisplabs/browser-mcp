@@ -16,7 +16,7 @@ import {
 } from './tool-schemas.js';
 import { QueryEngine } from '../query/query-engine.js';
 import type { FindElementsRequest } from '../query/types/query.types.js';
-import type { NodeKind, SemanticRegion } from '../snapshot/snapshot.types.js';
+import type { NodeKind } from '../snapshot/snapshot.types.js';
 import { isReadableNode, isStructuralNode, isLiveRegionNode } from '../snapshot/snapshot.types.js';
 import { computeEid } from '../state/element-identity.js';
 import { LIVE_REGION_KINDS } from '../state/actionables-filter.js';
@@ -143,7 +143,7 @@ export function findElements(
     request.label = { text: input.label, mode: 'contains', caseSensitive: false };
   }
   if (input.region) {
-    request.region = input.region as SemanticRegion | SemanticRegion[];
+    request.region = input.region;
   }
 
   const engine = new QueryEngine(snap);
