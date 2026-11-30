@@ -5,7 +5,7 @@
  * Universal and domain-agnostic - works on any website.
  */
 
-import type { BaseSnapshot, ReadableNode } from '../snapshot/snapshot.types.js';
+import type { BaseSnapshot, ReadableNode, SnapshotTruncation } from '../snapshot/snapshot.types.js';
 import type { ObservationGroups } from '../observation/observation.types.js';
 
 // ============================================================================
@@ -54,6 +54,12 @@ export interface StateResponseObject {
    * Optional, only present if observations were captured.
    */
   observations?: ObservationGroups;
+
+  /**
+   * Node-cap truncation counts. Present only when the snapshot dropped
+   * nodes past the cap; absent responses render exactly as before.
+   */
+  truncation?: SnapshotTruncation;
 }
 
 /**

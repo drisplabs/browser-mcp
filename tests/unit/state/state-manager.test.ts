@@ -638,3 +638,45 @@ describe('StateManager', () => {
     });
   });
 });
+
+describe('StateManager node-cap truncation marker', () => {
+  it('renders a truncated marker with kept and total counts when the snapshot was truncated', () => {
+    const snapshot = createTestSnapshot({ snapshotId: 'snap-trunc' });
+    snapshot.meta.truncated = { kept: 2000, total: 4512 };
+
+    const xml = new StateManager({ pageId: 'p' }).generateResponse(snapshot);
+
+    expect(xml).toContain('<truncated kept="2000" total="4512" />');
+  });
+
+  it('leaves the response byte-identical apart from the marker line', () => {
+    const plain = createTestSnapshot({ snapshotId: 'snap-same' });
+    const truncated = createTestSnapshot({ snapshotId: 'snap-same' });
+    truncated.meta.truncated = { kept: 2000, total: 4512 };
+
+    const plainXml = new StateManager({ pageId: 'p' }).generateResponse(plain);
+    const truncatedXml = new StateManager({ pageId: 'p' }).generateResponse(truncated);
+
+    expect(plainXml).not.toContain('truncated');
+    expect(truncatedXml.replace('\n  <truncated kept="2000" total="4512" />', '')).toBe(plainXml);
+  });
+
+  it('keeps the marker on the empty-snapshot error baseline when the cap dropped every visible node', () => {
+    const snapshot = createTestSnapshot({ nodes: [] });
+    snapshot.meta.truncated = { kept: 2000, total: 4512 };
+
+    const xml = new StateManager({ pageId: 'p' }).generateResponse(snapshot);
+
+    expect(xml).toContain('reason="error"');
+    expect(xml).toContain('<truncated kept="2000" total="4512" />');
+  });
+
+  it('renders no marker on the empty-snapshot error baseline when not truncated', () => {
+    const xml = new StateManager({ pageId: 'p' }).generateResponse(
+      createTestSnapshot({ nodes: [] })
+    );
+
+    expect(xml).toContain('reason="error"');
+    expect(xml).not.toContain('truncated');
+  });
+});

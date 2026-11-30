@@ -6,7 +6,7 @@
  * - Data tools return `<result type="...">...</result>` (via builders here)
  */
 
-import type { NodeState } from '../snapshot/snapshot.types.js';
+import type { NodeState, SnapshotTruncation } from '../snapshot/snapshot.types.js';
 import type { NodeDetails } from './tool-schemas.js';
 import { escapeXml, xmlAttr } from '../lib/text-utils.js';
 
@@ -70,23 +70,42 @@ export interface FindElementsMatch {
 }
 
 /**
+ * Recovery hint for a zero-match find on a truncated snapshot.
+ *
+ * The cap slices in DOM order, so scrolling only helps when the page
+ * renders content on scroll (virtualized lists); otherwise the agent has to
+ * leave snapshot/find.
+ */
+export const FIND_TRUNCATION_HINT =
+  'Target may be past the node cap, so snapshot and find cannot see it. If the page renders content as you scroll, scroll to it and retry; otherwise use read_page, or screenshot plus coordinates.';
+
+/**
  * Build XML response for find_elements tool.
  *
  * @param pageId - The page ID
  * @param snapshotId - The snapshot ID
  * @param matches - Array of matched elements
+ * @param truncation - Node-cap truncation counts, when the snapshot was truncated
  * @returns XML result string
  */
 export function buildFindElementsResponse(
   pageId: string,
   snapshotId: string,
-  matches: FindElementsMatch[]
+  matches: FindElementsMatch[],
+  truncation?: SnapshotTruncation
 ): string {
   const lines: string[] = [];
 
   lines.push(
     `<result type="find" page_id="${escapeXml(pageId)}" snapshot_id="${escapeXml(snapshotId)}" count="${matches.length}">`
   );
+
+  // Zero matches on a truncated snapshot: the target may exist past the node cap
+  if (matches.length === 0 && truncation) {
+    lines.push(
+      `  <truncated kept="${truncation.kept}" total="${truncation.total}" hint="${escapeXml(FIND_TRUNCATION_HINT)}" />`
+    );
+  }
 
   for (const m of matches) {
     const attrs: string[] = [

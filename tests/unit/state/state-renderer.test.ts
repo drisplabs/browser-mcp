@@ -1457,3 +1457,24 @@ describe('renderStateXml region deduplication', () => {
     expect(xml).toContain('id="btn-new"');
   });
 });
+
+describe('renderStateXml node-cap truncation marker', () => {
+  it('renders no marker when the response carries no truncation', () => {
+    const xml = renderStateXml(createBaselineWithActionables([]));
+
+    expect(xml).not.toContain('truncated');
+  });
+
+  it('renders a single marker element directly after <meta> when truncated', () => {
+    const response = createBaselineWithActionables([]);
+    const plainLines = renderStateXml(response).split('\n');
+
+    response.truncation = { kept: 2000, total: 4512 };
+    const lines = renderStateXml(response).split('\n');
+
+    const metaIdx = lines.findIndex((l) => l.trimStart().startsWith('<meta '));
+    expect(lines[metaIdx + 1]).toBe('  <truncated kept="2000" total="4512" />');
+    // Exactly one extra line; everything else unchanged
+    expect(lines.filter((_, i) => i !== metaIdx + 1)).toEqual(plainLines);
+  });
+});

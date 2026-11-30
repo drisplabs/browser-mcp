@@ -240,7 +240,7 @@ export function findElements(
     matches.unshift(...surfaceMatches);
   }
 
-  return buildFindElementsResponse(page_id, snap.snapshot_id, matches);
+  return buildFindElementsResponse(page_id, snap.snapshot_id, matches, snap.meta.truncated);
 }
 
 /**
