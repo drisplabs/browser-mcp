@@ -234,6 +234,112 @@ describe('PageNetworkTracker', () => {
     });
   });
 
+  describe('response settling (#117)', () => {
+    const emitResponse = (req: unknown): void => page.emitEvent('response', { request: () => req });
+
+    it('settles a fetch when its response arrives, without loadingFinished', async () => {
+      // Chrome never reports loadingFinished for an unread no-store fetch body.
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      const req = page.emitRequest({ resourceType: 'fetch' });
+      const promise = tracker.waitForQuiet(3000, 0);
+      expect(tracker.getInflightCount()).toBe(1);
+
+      emitResponse(req);
+      expect(tracker.getInflightCount()).toBe(0);
+
+      await vi.advanceTimersByTimeAsync(0);
+      await expect(promise).resolves.toBe(true);
+    });
+
+    it('settles xhr and eventsource on response too', () => {
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      emitResponse(page.emitRequest({ resourceType: 'xhr' }));
+      emitResponse(page.emitRequest({ resourceType: 'eventsource' }));
+      expect(tracker.getInflightCount()).toBe(0);
+    });
+
+    it('keeps documents, scripts and images in flight until they finish', () => {
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      const script = page.emitRequest({ resourceType: 'script' });
+      emitResponse(script);
+      expect(tracker.getInflightCount()).toBe(1);
+
+      page.emitRequestFinished(script);
+      expect(tracker.getInflightCount()).toBe(0);
+    });
+
+    it('ignores a finish event for a request it never saw start', () => {
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      const tracked = page.emitRequest();
+      page.emitRequestFinished(createMockHTTPRequest());
+      expect(tracker.getInflightCount()).toBe(1);
+      page.emitRequestFinished(tracked);
+      expect(tracker.getInflightCount()).toBe(0);
+    });
+  });
+
+  describe('sinceSeq', () => {
+    it('only waits for requests started after the given sequence number', async () => {
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      // A long poll already in flight before the action
+      page.emitRequest({ resourceType: 'fetch' });
+      const since = tracker.getRequestSeq();
+
+      const promise = tracker.waitForQuiet(3000, 100, { sinceSeq: since });
+      await vi.advanceTimersByTimeAsync(100);
+      await expect(promise).resolves.toBe(true);
+      expect(tracker.getInflightCount()).toBe(1);
+      expect(tracker.getInflightCount(since)).toBe(0);
+    });
+
+    it('waits for a request started after the sequence number', async () => {
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+      const since = tracker.getRequestSeq();
+
+      const req = page.emitRequest();
+      expect(tracker.getRequestSeq()).toBe(since + 1);
+
+      let settled = false;
+      const promise = tracker.waitForQuiet(3000, 100, { sinceSeq: since }).then((v) => {
+        settled = true;
+        return v;
+      });
+      await vi.advanceTimersByTimeAsync(500);
+      expect(settled).toBe(false);
+
+      page.emitRequestFinished(req);
+      await vi.advanceTimersByTimeAsync(100);
+      await expect(promise).resolves.toBe(true);
+    });
+
+    it('gives each waiter its own quiet window', async () => {
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      const order: string[] = [];
+      const long = tracker.waitForQuiet(3000, 500).then(() => order.push('long'));
+      const short = tracker.waitForQuiet(3000, 50).then(() => order.push('short'));
+
+      await vi.advanceTimersByTimeAsync(50);
+      await short;
+      expect(order).toEqual(['short']);
+      await vi.advanceTimersByTimeAsync(450);
+      await long;
+      expect(order).toEqual(['short', 'long']);
+    });
+  });
+
   describe('markNavigation()', () => {
     it('should reset inflight count to 0', () => {
       const tracker = new PageNetworkTracker();

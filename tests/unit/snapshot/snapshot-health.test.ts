@@ -295,6 +295,32 @@ describe('captureWithStabilization', () => {
     expect(stabilizeDom).toHaveBeenCalledWith(mockPage, expect.any(Object));
   });
 
+  it('skips the settle when the caller already stabilized (skipInitialSettle)', async () => {
+    const healthySnapshot = createMockSnapshot({ nodeCount: 10, interactiveCount: 5 });
+    vi.mocked(compileSnapshot).mockResolvedValue(healthySnapshot);
+
+    await captureWithStabilization(mockCdp, mockPage, 'page-test', { skipInitialSettle: true });
+
+    expect(stabilizeDom).not.toHaveBeenCalled();
+    expect(compileSnapshot).toHaveBeenCalledTimes(1);
+  });
+
+  it('still settles before a retry when skipInitialSettle is set', async () => {
+    const emptySnapshot = createMockSnapshot({ nodeCount: 0, interactiveCount: 0 });
+    const healthySnapshot = createMockSnapshot({ nodeCount: 10, interactiveCount: 5 });
+    vi.mocked(compileSnapshot)
+      .mockResolvedValueOnce(emptySnapshot)
+      .mockResolvedValueOnce(healthySnapshot);
+
+    const result = await captureWithStabilization(mockCdp, mockPage, 'page-test', {
+      skipInitialSettle: true,
+      retryDelayMs: 10,
+    });
+
+    expect(result.attempts).toBe(2);
+    expect(stabilizeDom).toHaveBeenCalledTimes(1);
+  });
+
   it('should return stabilization status', async () => {
     const healthySnapshot = createMockSnapshot({ nodeCount: 10, interactiveCount: 5 });
     vi.mocked(compileSnapshot).mockResolvedValue(healthySnapshot);

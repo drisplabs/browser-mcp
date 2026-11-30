@@ -21,10 +21,9 @@ import { getLogger } from '../shared/services/logging.service.js';
 import { BrowserSessionError } from '../shared/errors/browser-session.error.js';
 import type { ConnectionHealth } from '../state/health.types.js';
 import { observationAccumulator } from '../observation/index.js';
-import { waitForNetworkQuiet, NAVIGATION_NETWORK_IDLE_TIMEOUT_MS } from './page-stabilization.js';
+import { navigateAndStabilize } from './page-stabilization.js';
 import { getOrCreateTracker, removeTracker } from './page-network-tracker.js';
 import { getOrCreateRecorder, removeRecorder } from './page-network-recorder.js';
-import { span } from '../lib/bench-trace.js';
 import { getOrCreateDialogManager, removeDialogManager } from '../non-dom/dialog-manager.js';
 import { getOrCreateDownloadManager, removeDownloadManager } from '../non-dom/download-manager.js';
 import {
@@ -724,21 +723,19 @@ export class SessionManager {
     }
 
     try {
-      // Wait for DOM ready first (fast baseline)
-      await span('action', () => handle.page.goto(url, { waitUntil: 'domcontentloaded' }));
-
-      // Mark navigation on tracker and recorder (bumps generation to ignore stale events)
-      const tracker = getOrCreateTracker(handle.page);
-      tracker.markNavigation();
-      const recorder = getOrCreateRecorder(handle.page);
-      recorder.markNavigation();
-
-      // Then wait for network to settle (catches API calls)
-      const networkIdle = await span('stabilize', () =>
-        waitForNetworkQuiet(handle.page, NAVIGATION_NETWORK_IDLE_TIMEOUT_MS)
-      );
-      if (!networkIdle) {
-        this.logger.debug('Network did not reach idle state', { page_id, url });
+      // Shared navigation policy (same as reload/back/forward): DOM ready, then
+      // wait until the new document's DOM and requests have settled.
+      const stabilization = await navigateAndStabilize(handle.page, async () => {
+        await handle.page.goto(url, { waitUntil: 'domcontentloaded' });
+        // New document: start a fresh network log for list_network_calls.
+        getOrCreateRecorder(handle.page).markNavigation();
+      });
+      if (stabilization.warning) {
+        this.logger.debug('Navigation did not fully settle', {
+          page_id,
+          url,
+          warning: stabilization.warning,
+        });
       }
 
       this.registry.updateMetadata(page_id, {

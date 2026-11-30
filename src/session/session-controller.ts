@@ -27,6 +27,7 @@ import type {
   ToolContext,
   CdpSessionResult,
   SnapshotCaptureResult,
+  SnapshotCaptureOptions,
 } from '../tools/tool-context.types.js';
 import { loadBrowserConfig, type BrowserSessionConfig } from '../browser/browser-session-config.js';
 import { ensureBrowserReady } from '../browser/ensure-browser.js';
@@ -251,9 +252,10 @@ export class SessionController implements ToolContext {
 
   async captureSnapshotWithRecovery(
     handle: PageHandle,
-    pageId: string
+    pageId: string,
+    options?: SnapshotCaptureOptions
   ): Promise<SnapshotCaptureResult> {
-    return captureSnapshotWithRecoveryImpl(this, handle, pageId);
+    return captureSnapshotWithRecoveryImpl(this, handle, pageId, options);
   }
 
   // ---------------------------------------------------------------------------

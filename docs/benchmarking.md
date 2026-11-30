@@ -25,9 +25,9 @@ Every run writes `bench/results/<timestamp>.json` (gitignored), prints a table, 
 | `rtt`            | Client round trip: what the agent waits for.                                                                                              |
 | `server`         | Time inside the tool handler, from the trace. Regressions are judged on this.                                                             |
 | `action`         | The CDP action itself: the click, key, `goto` or `goBack`.                                                                                |
-| `stabilize`      | Waiting for the page to settle after the action (DOM quiet, then network idle).                                                           |
+| `stabilize`      | Waiting for the page to settle after the action: DOM quiet, no new request, and the action's requests done (`stabilizePage`).             |
 | `observations`   | Reading DOM mutations that happened during the action window.                                                                             |
-| `settle`         | The short DOM-quiet wait just before a snapshot is compiled (`captureWithStabilization`).                                                 |
+| `settle`         | The DOM-quiet wait before a standalone `snapshot` is compiled. Skipped after an action or navigation, which already stabilized.           |
 | `snapshot`       | `SnapshotCompiler.compile`. The JSON results split it into `snapshot/dom`, `snapshot/ax`, `snapshot/interactivity` and `snapshot/layout`. |
 | `state_response` | StateManager diffing, eids, layers and the rendered XML.                                                                                  |
 | `render`         | Wrapping the result into an MCP response.                                                                                                 |

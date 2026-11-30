@@ -45,7 +45,7 @@ import {
   type NonDomSurface,
 } from '../non-dom/surface-store.js';
 import { renderNonDomSurface } from '../non-dom/surface-xml.js';
-import { stabilizeAfterAction } from './action-stabilization.js';
+import { stabilizeAfterAction, beginActionWindow } from './action-stabilization.js';
 import { captureNavigationState } from './navigation-detection.js';
 import { ATTACHMENT_SIGNIFICANCE_THRESHOLD } from '../observation/observation.types.js';
 import { validateFilePaths, FileValidationError } from '../non-dom/file-path-validator.js';
@@ -150,7 +150,7 @@ async function afterNonDomResolution(
     .getObservationAccumulator()
     .getAccumulatedObservations(handle.page);
 
-  const captureResult = await captureSnapshot();
+  const captureResult = await captureSnapshot({ settled: true });
   const snapshot = captureResult.snapshot;
 
   const filtered = ctx
@@ -398,6 +398,9 @@ async function clickElementWithNonDomDetection(
 
   const preClickState = await captureNavigationState(handle);
 
+  // Requests started from here on count as caused by the click
+  const actionWindow = beginActionWindow(handle.page);
+
   const { clickSucceeded } = await span('action', () =>
     clickWithEarlyDialogDetection(async () => {
       if (x !== undefined && y !== undefined) {
@@ -435,7 +438,7 @@ async function clickElementWithNonDomDetection(
   //    page's renderer the way a JavaScript dialog does, so stabilizing first
   //    and recapturing afterward is safe and costs no extra latency.
   const permissionDetector = getOrCreatePermissionDetector(handle.page);
-  await stabilizeAfterAction(handle.page);
+  await stabilizeAfterAction(handle.page, actionWindow);
 
   // 3. File chooser intercepted?
   if (dialogManager.wasFileChooserOpenedSince(beforeClickTs)) {
@@ -444,7 +447,7 @@ async function clickElementWithNonDomDetection(
     const surface = buildFilePickerSurface(chooserState.backendNodeId, chooserState.mode);
     setSurface(handle.page, surface);
 
-    const captureResult = await captureSnapshot();
+    const captureResult = await captureSnapshot({ settled: true });
     ctx.getSnapshotStore().store(pageId, captureResult.snapshot);
     const stateManager = ctx.getStateManager(pageId);
     const stateXml = stateManager.generateResponse(captureResult.snapshot);
@@ -460,7 +463,7 @@ async function clickElementWithNonDomDetection(
     );
     setSurface(handle.page, surface);
 
-    const captureResult = await captureSnapshot();
+    const captureResult = await captureSnapshot({ settled: true });
     ctx.getSnapshotStore().store(pageId, captureResult.snapshot);
     const stateManager = ctx.getStateManager(pageId);
     const stateXml = stateManager.generateResponse(captureResult.snapshot);
@@ -469,7 +472,7 @@ async function clickElementWithNonDomDetection(
 
   if (!clickSucceeded) {
     // click failed and no non-DOM surface opened — capture best-effort state
-    const captureResult = await captureSnapshot();
+    const captureResult = await captureSnapshot({ settled: true });
     ctx.getSnapshotStore().store(pageId, captureResult.snapshot);
     return ctx.getStateManager(pageId).generateResponse(captureResult.snapshot);
   }
@@ -479,7 +482,7 @@ async function clickElementWithNonDomDetection(
     .getObservationAccumulator()
     .getObservations(handle.page, actionStartTime);
 
-  const captureResult = await captureSnapshot();
+  const captureResult = await captureSnapshot({ settled: true });
   const snapshot = captureResult.snapshot;
 
   // Late navigation detection

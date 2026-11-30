@@ -112,7 +112,7 @@ vi.mock('../../../src/tools/execute-action.js', () => ({
 
 vi.mock('../../../src/tools/action-stabilization.js', () => ({
   stabilizeAfterAction: vi.fn().mockResolvedValue({ status: 'stable' }),
-  stabilizeAfterNavigation: vi.fn(),
+  beginActionWindow: vi.fn().mockReturnValue(0),
   captureSnapshotFallback: vi.fn(),
 }));
 

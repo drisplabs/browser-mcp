@@ -18,6 +18,18 @@ import type { ObservationAccumulator } from '../observation/observation-accumula
 import type { RuntimeHealth } from '../state/health.types.js';
 
 /**
+ * Options for capturing a snapshot.
+ */
+export interface SnapshotCaptureOptions {
+  /**
+   * The caller has just stabilized the page (stabilizeAfterAction or a
+   * navigation), so the pre-snapshot DOM settle is skipped. Retries after an
+   * empty snapshot still settle first.
+   */
+  settled?: boolean;
+}
+
+/**
  * Result of ensuring a CDP session is healthy.
  */
 export interface CdpSessionResult {
@@ -142,7 +154,11 @@ export interface ToolContext {
   /**
    * Capture a snapshot with stabilization and CDP recovery when empty.
    */
-  captureSnapshotWithRecovery(handle: PageHandle, pageId: string): Promise<SnapshotCaptureResult>;
+  captureSnapshotWithRecovery(
+    handle: PageHandle,
+    pageId: string,
+    options?: SnapshotCaptureOptions
+  ): Promise<SnapshotCaptureResult>;
 
   // ---------------------------------------------------------------------------
   // Element resolution
