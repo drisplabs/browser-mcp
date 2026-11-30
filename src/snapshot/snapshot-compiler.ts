@@ -57,6 +57,7 @@ import {
   type FrameLoaderInfo,
 } from './frame-context.js';
 import { buildHeadingIndex } from './heading-index.js';
+import { span } from '../lib/bench-trace.js';
 import {
   synthesizeOptionNodes,
   synthesizeCanvasNodes,
@@ -101,7 +102,11 @@ export class SnapshotCompiler {
    * @param _pageId - Page identifier (for logging/tracking)
    * @returns Complete BaseSnapshot
    */
-  async compile(cdp: CdpClient, page: Page, _pageId: string): Promise<BaseSnapshot> {
+  compile(cdp: CdpClient, page: Page, pageId: string): Promise<BaseSnapshot> {
+    return span('snapshot', () => this.compileImpl(cdp, page, pageId));
+  }
+
+  private async compileImpl(cdp: CdpClient, page: Page, _pageId: string): Promise<BaseSnapshot> {
     const startTime = Date.now();
 
     // Get viewport - prefer page.viewport() but fall back to CDP layout metrics
@@ -140,7 +145,7 @@ export class SnapshotCompiler {
 
     // Step 1: Extract DOM tree (discovers iframes and their frame IDs)
     try {
-      domResult = await extractDom(ctx);
+      domResult = await span('dom', () => extractDom(ctx));
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       warnings.push(`DOM extraction failed: ${message}`);
@@ -151,7 +156,7 @@ export class SnapshotCompiler {
     // This enables accessibility extraction from iframes (e.g., cookie consent popups)
     try {
       const iframeFrameIds = domResult?.frameIds ?? [];
-      axResult = await extractAx(ctx, iframeFrameIds);
+      axResult = await span('ax', () => extractAx(ctx, iframeFrameIds));
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       warnings.push(`AX extraction failed: ${message}`);
@@ -315,7 +320,10 @@ export class SnapshotCompiler {
     const allCandidates = [...nonInteractiveIds, ...caseB_candidates];
     if (allCandidates.length > 0 && domResult) {
       try {
-        interactivityMap = await detectInteractivity(ctx, allCandidates, domResult.nodes);
+        const domNodes = domResult.nodes;
+        interactivityMap = await span('interactivity', () =>
+          detectInteractivity(ctx, allCandidates, domNodes)
+        );
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         warnings.push(`Interactivity detection failed: ${message}`);
@@ -367,7 +375,10 @@ export class SnapshotCompiler {
     let layoutResult: LayoutExtractionResult | undefined;
     if (this.options.includeLayout && limitedNodes.length > 0) {
       const nodeIds = limitedNodes.map((n) => n.backendNodeId);
-      layoutResult = await this.extractLayoutSafe(ctx, nodeIds, domResult?.nodes, warnings);
+      const domNodes = domResult?.nodes;
+      layoutResult = await span('layout', () =>
+        this.extractLayoutSafe(ctx, nodeIds, domNodes, warnings)
+      );
     }
 
     // Merge layout into node data

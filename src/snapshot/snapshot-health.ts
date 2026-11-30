@@ -16,6 +16,7 @@ import type { BaseSnapshot } from './snapshot.types.js';
 import type { SnapshotHealth, SnapshotHealthMetrics } from '../state/element-ref.types.js';
 import type { SnapshotHealthCode } from '../state/health.types.js';
 import { stabilizeDom } from '../delta/dom-stabilizer.js';
+import { span } from '../lib/bench-trace.js';
 
 // ============================================================================
 // Snapshot Health Validation
@@ -150,7 +151,9 @@ export async function captureWithStabilization(
     attempts = attempt + 1;
 
     // Wait for DOM to stabilize
-    const stabResult = await stabilizeDom(page, { quietWindowMs, maxTimeoutMs });
+    const stabResult = await span('settle', () =>
+      stabilizeDom(page, { quietWindowMs, maxTimeoutMs })
+    );
     stabilizationStatus = stabResult.status;
 
     // Capture snapshot

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bench: Modal</title>
+    <style>
+      #backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+      }
+      #dialog {
+        position: fixed;
+        top: 20%;
+        left: 30%;
+        width: 40%;
+        background: #fff;
+        padding: 16px;
+        z-index: 10;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Settings</h1>
+      <p>Open the dialog to change your preferences.</p>
+      <button id="open" type="button">Open preferences</button>
+      <a href="#help">Help</a>
+    </main>
+    <div id="backdrop" hidden></div>
+    <div id="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title" hidden>
+      <h2 id="dlg-title">Preferences</h2>
+      <label><input type="checkbox" /> Dark mode</label>
+      <label><input type="checkbox" /> Email notifications</label>
+      <button id="close" type="button">Close</button>
+      <button type="button">Save preferences</button>
+    </div>
+    <script>
+      const show = (v) => {
+        document.getElementById('dialog').hidden = !v;
+        document.getElementById('backdrop').hidden = !v;
+      };
+      document.getElementById('open').addEventListener('click', () => show(true));
+      document.getElementById('close').addEventListener('click', () => show(false));
+    </script>
+  </body>
+</html>

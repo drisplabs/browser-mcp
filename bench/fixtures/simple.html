@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bench: Simple Article</title>
+  </head>
+  <body>
+    <header>
+      <nav aria-label="Primary">
+        <a href="/simple.html#home">Home</a>
+        <a href="/simple.html#docs">Docs</a>
+        <a href="/simple.html#pricing">Pricing</a>
+        <a href="/simple.html#blog">Blog</a>
+        <a href="/simple.html#about">About</a>
+        <a href="/form.html">Contact form</a>
+      </nav>
+    </header>
+    <main>
+      <article>
+        <h1>Deterministic benchmark article</h1>
+        <p class="byline">By Bench Author</p>
+        <p>
+          This page is a fixed, small document used to benchmark the browser MCP tools. It has a
+          handful of links, a few buttons, and enough prose for the readability extractor to treat
+          it as an article rather than a navigation shell.
+        </p>
+        <h2>Why fixed pages</h2>
+        <p>
+          Live sites change every day, which makes timing comparisons meaningless. Serving static
+          fixtures from a local HTTP server removes network variance and content drift, so a change
+          in latency points at a change in the code.
+        </p>
+        <h2>What is measured</h2>
+        <p>
+          Each tool call is timed end to end from an MCP client, and the server reports how long it
+          spent in each internal phase: the action itself, waiting for the page to settle, compiling
+          the snapshot, computing the diff, and rendering the response.
+        </p>
+        <p>
+          The remaining paragraphs are filler so the article has realistic length. Lorem ipsum dolor
+          sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et
+          dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris
+          nisi ut aliquip ex ea commodo consequat.
+        </p>
+        <p>
+          Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat
+          nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia
+          deserunt mollit anim id est laborum.
+        </p>
+        <button type="button" title="Shows a tooltip on hover">Hover target</button>
+        <button type="button">Share</button>
+        <button type="button">Bookmark</button>
+      </article>
+    </main>
+    <footer>
+      <a href="/simple.html#privacy">Privacy</a>
+      <a href="/simple.html#terms">Terms</a>
+    </footer>
+  </body>
+</html>

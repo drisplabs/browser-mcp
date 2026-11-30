@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bench: SPA Load More</title>
+  </head>
+  <body>
+    <main>
+      <h1>Feed</h1>
+      <ul id="feed"></ul>
+      <button id="more" type="button">Load more</button>
+    </main>
+    <script>
+      const feed = document.getElementById('feed');
+      let n = 0;
+      function addItems(count) {
+        for (let i = 0; i < count; i++) {
+          n++;
+          const li = document.createElement('li');
+          li.innerHTML = '<a href="#post-' + n + '">Post ' + n + '</a>';
+          feed.appendChild(li);
+        }
+      }
+      addItems(10);
+      // Simulates a typical SPA click: an API call, then a delayed render.
+      document.getElementById('more').addEventListener('click', async () => {
+        await fetch('/api/delay?ms=100');
+        setTimeout(() => addItems(10), 50);
+      });
+    </script>
+  </body>
+</html>

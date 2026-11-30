@@ -12,6 +12,7 @@ import {
   ReloadInputSchema,
 } from './tool-schemas.js';
 import { stabilizeAfterNavigation } from './action-stabilization.js';
+import { span } from '../lib/bench-trace.js';
 import { buildClosePageResponse, buildListPagesResponse } from './response-builder.js';
 import type { ToolContext } from './tool-context.types.js';
 
@@ -44,17 +45,19 @@ async function executeNavigationAction(
   ctx.getDependencyTracker().clearPage(page_id);
 
   // Execute navigation
-  switch (action) {
-    case 'back':
-      await handle.page.goBack();
-      break;
-    case 'forward':
-      await handle.page.goForward();
-      break;
-    case 'reload':
-      await handle.page.reload();
-      break;
-  }
+  await span('action', async () => {
+    switch (action) {
+      case 'back':
+        await handle.page.goBack();
+        break;
+      case 'forward':
+        await handle.page.goForward();
+        break;
+      case 'reload':
+        await handle.page.reload();
+        break;
+    }
+  });
 
   // Wait for page to stabilize (DOM + network idle)
   await stabilizeAfterNavigation(handle.page);

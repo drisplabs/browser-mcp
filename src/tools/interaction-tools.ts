@@ -52,6 +52,7 @@ import { validateFilePaths, FileValidationError } from '../non-dom/file-path-val
 import { resolveAndUploadFiles } from '../non-dom/file-input-resolver.js';
 import type { PageHandle } from '../browser/page-registry.js';
 import { readEnv } from '../shared/env-compat.js';
+import { span } from '../lib/bench-trace.js';
 
 /** Configured allowed roots for file uploads. Empty = no restriction. */
 const ALLOWED_ROOTS: string[] = process.env.UPLOAD_ALLOWED_ROOTS
@@ -397,13 +398,15 @@ async function clickElementWithNonDomDetection(
 
   const preClickState = await captureNavigationState(handle);
 
-  const { clickSucceeded } = await clickWithEarlyDialogDetection(async () => {
-    if (x !== undefined && y !== undefined) {
-      await clickAtElementOffset(handle.cdp, node.backend_node_id, x, y, modifiers);
-    } else {
-      await clickByBackendNodeId(handle.cdp, node.backend_node_id, modifiers);
-    }
-  }, dialogManager);
+  const { clickSucceeded } = await span('action', () =>
+    clickWithEarlyDialogDetection(async () => {
+      if (x !== undefined && y !== undefined) {
+        await clickAtElementOffset(handle.cdp, node.backend_node_id, x, y, modifiers);
+      } else {
+        await clickByBackendNodeId(handle.cdp, node.backend_node_id, modifiers);
+      }
+    }, dialogManager)
+  );
 
   // === Non-DOM Surface Detection (before any stabilization) ===
 

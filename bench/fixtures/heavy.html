@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bench: Heavy Table</title>
+  </head>
+  <body>
+    <main>
+      <h1>Inventory (500 rows)</h1>
+      <table>
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Link</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </main>
+    <script>
+      // Generated synchronously before DOMContentLoaded so the page is complete on load.
+      const tbody = document.getElementById('rows');
+      const frag = document.createDocumentFragment();
+      for (let i = 1; i <= 500; i++) {
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td>Item ' +
+          i +
+          '</td>' +
+          '<td><a href="#item-' +
+          i +
+          '">Details for item ' +
+          i +
+          '</a></td>' +
+          '<td><button type="button">Row ' +
+          i +
+          ' action</button></td>';
+        frag.appendChild(tr);
+      }
+      tbody.appendChild(frag);
+    </script>
+  </body>
+</html>
