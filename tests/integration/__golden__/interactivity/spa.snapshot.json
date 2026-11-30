@@ -1,0 +1,71 @@
+{
+  "candidates": 35,
+  "detected": {
+    "#document[-1]>html[1]>body[1]>main[0]>button#more[2]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>ul#feed[1]>li[0]>a[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>ul#feed[1]>li[1]>a[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>ul#feed[1]>li[2]>a[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>ul#feed[1]>li[3]>a[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>ul#feed[1]>li[4]>a[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>ul#feed[1]>li[5]>a[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>ul#feed[1]>li[6]>a[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>ul#feed[1]>li[7]>a[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>ul#feed[1]>li[8]>a[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>ul#feed[1]>li[9]>a[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    }
+  }
+}

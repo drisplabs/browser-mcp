@@ -1,0 +1,17 @@
+{
+  "candidates": 7,
+  "detected": {
+    "#document[-1]>html[1]>body[1]>main[0]>a[3]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>button#open[2]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    }
+  }
+}

@@ -1,0 +1,1175 @@
+{
+  "candidates": 302,
+  "detected": {
+    "#document[-1]>html[1]>body[1]>main[0]>div#host[6]>#document-fragment[-1]>div#shadow-click[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "self"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>div#host[6]>#document-fragment[-1]>div#shadow-click[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>div#host[6]>#document-fragment[-1]>div[1]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>div#host[6]>#document-fragment[-1]>div[1]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "self"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[0]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[100]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[101]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[101]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[102]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[103]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[104]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[104]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[105]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[106]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[107]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[107]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[108]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[109]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[10]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[110]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[110]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[111]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[112]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[113]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[113]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[114]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[115]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[116]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[116]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[117]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[118]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[119]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[119]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[11]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[11]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[12]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[13]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[14]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[14]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[15]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[16]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[17]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[17]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[18]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[19]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[1]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[20]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[20]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[21]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[22]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[23]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[23]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[24]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[25]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[26]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[26]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[27]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[28]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[29]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[29]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[2]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[2]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[30]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[31]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[32]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[32]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[33]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[34]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[35]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[35]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[36]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[37]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[38]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[38]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[39]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[3]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[40]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[41]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[41]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[42]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[43]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[44]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[44]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[45]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[46]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[47]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[47]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[48]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[49]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[4]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[50]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[50]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[51]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[52]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[53]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[53]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[54]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[55]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[56]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[56]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[57]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[58]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[59]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[59]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[5]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[5]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[60]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[61]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[62]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[62]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[63]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[64]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[65]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[65]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[66]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[67]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[68]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[68]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[69]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[6]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[70]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[71]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[71]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[72]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[73]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[74]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[74]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[75]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[76]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[77]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[77]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[78]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[79]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[7]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[80]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[80]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[81]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[82]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[83]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[83]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[84]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[85]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[86]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[86]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[87]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[88]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[89]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[89]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[8]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[8]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[90]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[91]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[92]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[92]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[93]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[94]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[95]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[95]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[96]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[97]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[98]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[98]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[99]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#cards[5]>div[9]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#delegated[4]>div#delegate-deep[1]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "self"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#delegated[4]>div#delegate-deep[1]>div[1]>div[0]>div[0]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#delegated[4]>div#delegate-mixed[2]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "self"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#delegated[4]>div#delegate-mixed[2]>div[0]>p#mixed-self[2]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "self"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#delegated[4]>div#delegate-mixed[2]>div[0]>p#mixed-self[2]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#delegated[4]>div#delegate-mixed[2]>div[0]>p[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#delegated[4]>ul#delegate-1[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "self"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#delegated[4]>ul#delegate-1[0]>li[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#delegated[4]>ul#delegate-1[0]>li[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#delegated[4]>ul#delegate-1[0]>li[1]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#delegated[4]>ul#delegate-1[0]>li[1]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#delegated[4]>ul#delegate-1[0]>li[2]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#delegated[4]>ul#delegate-1[0]>li[2]>span[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#self[3]>div#self-click[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "self"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#self[3]>div#self-click[0]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#self[3]>div#self-mousedown[1]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "self"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#self[3]>div#self-mousedown[1]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#self[3]>div#self-pointerdown[2]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "self"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#self[3]>div#self-pointerdown[2]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#self[3]>div[4]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "self"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#self[3]>div[4]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#style[1]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#style[1]>div[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#style[1]>p[4]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#style[1]>p[4]>span[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#style[1]>span[1]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#tabindex[2]>div[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": false,
+      "has_tabindex": true,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#tabindex[2]>div[1]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": false,
+      "has_tabindex": true,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#tabindex[2]>div[4]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": true,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>section#tabindex[2]>div[4]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    }
+  }
+}
