@@ -124,7 +124,7 @@ describe.skipIf(skipIntegration)('Interactivity detection parity', () => {
         typeof interactivity.detectInteractivity
       >);
       await expect(
-        JSON.stringify(toRecord(candidates, results, domNodes), null, 2)
+        `${JSON.stringify(toRecord(candidates, results, domNodes), null, 2)}\n`
       ).toMatchFileSnapshot(golden(fixture, 'snapshot'));
     }, 60000);
 
@@ -139,7 +139,7 @@ describe.skipIf(skipIntegration)('Interactivity detection parity', () => {
       const results = await interactivity.detectInteractivity(ctx, candidates, dom.nodes);
 
       await expect(
-        JSON.stringify(toRecord(candidates, results, dom.nodes), null, 2)
+        `${JSON.stringify(toRecord(candidates, results, dom.nodes), null, 2)}\n`
       ).toMatchFileSnapshot(golden(fixture, 'all-elements'));
     }, 120000);
   });

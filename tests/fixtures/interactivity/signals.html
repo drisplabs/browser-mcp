@@ -70,8 +70,30 @@
           </div>
         </div>
       </section>
+      <section id="layout-edge">
+        <div class="pointer" style="display: contents"><span>Inside display contents</span></div>
+        <div class="pointer" style="visibility: hidden">Visibility hidden pointer</div>
+        <div class="pointer">
+          Inherited <em>pointer</em> <b style="cursor: text">text cursor</b>
+        </div>
+        <details class="pointer">
+          <summary>Closed details summary</summary>
+          <div>Closed details body</div>
+        </details>
+        <select class="pointer">
+          <option>Option one</option>
+          <option>Option two</option>
+        </select>
+        <div style="cursor: url(x.png), pointer">Url cursor fallback</div>
+        <svg width="20" height="20" class="pointer"><rect width="10" height="10" /></svg>
+        <template><div class="pointer">Template content</div></template>
+        <iframe
+          srcdoc="<div style='cursor:pointer'>Frame pointer</div><div onclick='0'>Frame click</div>"
+        ></iframe>
+      </section>
       <section id="cards"></section>
       <div id="host"></div>
+      <div id="pointer-host" class="pointer"></div>
     </main>
     <script>
       const on = (id, type) => document.getElementById(id).addEventListener(type, () => {});
@@ -100,6 +122,11 @@
         '<div id="shadow-click">Shadow click</div>' +
         '<div style="cursor: pointer">Shadow pointer</div>';
       root.getElementById('shadow-click').addEventListener('click', () => {});
+
+      // Text directly inside a shadow root (no parent element) under a pointer host.
+      const pointerRoot = document.getElementById('pointer-host').attachShadow({ mode: 'open' });
+      pointerRoot.appendChild(document.createTextNode('Bare shadow text'));
+      pointerRoot.appendChild(document.createElement('span')).textContent = 'Shadow span text';
     </script>
   </body>
 </html>
