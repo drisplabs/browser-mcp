@@ -99,6 +99,13 @@ export function renderStateXml(response: StateResponseObject, options?: RenderOp
   const scroll = `${atoms.scroll.x},${atoms.scroll.y}`;
   lines.push(`  <meta view="${view}" scroll="${scroll}" layer="${state.layer.active}" />`);
 
+  // Node-cap truncation marker (only when the snapshot dropped nodes)
+  if (response.truncation) {
+    lines.push(
+      `  <truncated kept="${response.truncation.kept}" total="${response.truncation.total}" />`
+    );
+  }
+
   // 2. Diff/Baseline indicator
   if (diff.mode === 'baseline') {
     lines.push(

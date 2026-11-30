@@ -86,6 +86,23 @@ export interface SnapshotMeta {
 
   /** Capture duration in milliseconds */
   capture_duration_ms?: number;
+
+  /**
+   * Present only when the node cap (max_nodes) dropped candidate nodes.
+   * Nodes past the cap are absent from the snapshot, so queries cannot see them.
+   */
+  truncated?: SnapshotTruncation;
+}
+
+/**
+ * Node-cap truncation counts.
+ */
+export interface SnapshotTruncation {
+  /** Candidate nodes kept after applying the cap */
+  kept: number;
+
+  /** Candidate nodes found before applying the cap */
+  total: number;
 }
 
 // ============================================================================

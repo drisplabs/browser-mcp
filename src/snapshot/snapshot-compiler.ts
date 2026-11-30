@@ -458,6 +458,10 @@ export class SnapshotCompiler {
       meta.partial = true;
     }
 
+    if (limitedNodes.length < nodesToProcess.length) {
+      meta.truncated = { kept: limitedNodes.length, total: nodesToProcess.length };
+    }
+
     if (hasUnknownFrames) {
       warnings.push('Some nodes have unknown frame loaderIds; delta computation may be unreliable');
     }

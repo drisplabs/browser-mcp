@@ -273,6 +273,11 @@ export class StateManager {
       response.observations = snapshot.observations;
     }
 
+    // Surface node-cap truncation so agents know content may be missing
+    if (snapshot.meta.truncated) {
+      response.truncation = snapshot.meta.truncated;
+    }
+
     // Extract current region → eid mapping for deduplication
     // NOTE: This must use the unfiltered actionables (before renderStateXml filters for diff mode)
     const currentRegions = extractRegionEidMapping(actionables);
