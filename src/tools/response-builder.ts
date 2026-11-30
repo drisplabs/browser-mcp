@@ -69,9 +69,15 @@ export interface FindElementsMatch {
   attributes?: Record<string, string>;
 }
 
-/** Recovery hint for a zero-match find on a truncated snapshot. */
+/**
+ * Recovery hint for a zero-match find on a truncated snapshot.
+ *
+ * The cap slices in DOM order, so scrolling only helps when the page
+ * renders content on scroll (virtualized lists); otherwise the agent has to
+ * leave snapshot/find.
+ */
 export const FIND_TRUNCATION_HINT =
-  'Snapshot hit the node cap; the target may be beyond it. Scroll its area into view or narrow the search (kind/region), then retry.';
+  'Target may be past the node cap, so snapshot and find cannot see it. If the page renders content as you scroll, scroll to it and retry; otherwise use read_page, or screenshot plus coordinates.';
 
 /**
  * Build XML response for find_elements tool.

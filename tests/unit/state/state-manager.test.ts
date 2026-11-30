@@ -660,4 +660,23 @@ describe('StateManager node-cap truncation marker', () => {
     expect(plainXml).not.toContain('truncated');
     expect(truncatedXml.replace('\n  <truncated kept="2000" total="4512" />', '')).toBe(plainXml);
   });
+
+  it('keeps the marker on the empty-snapshot error baseline when the cap dropped every visible node', () => {
+    const snapshot = createTestSnapshot({ nodes: [] });
+    snapshot.meta.truncated = { kept: 2000, total: 4512 };
+
+    const xml = new StateManager({ pageId: 'p' }).generateResponse(snapshot);
+
+    expect(xml).toContain('reason="error"');
+    expect(xml).toContain('<truncated kept="2000" total="4512" />');
+  });
+
+  it('renders no marker on the empty-snapshot error baseline when not truncated', () => {
+    const xml = new StateManager({ pageId: 'p' }).generateResponse(
+      createTestSnapshot({ nodes: [] })
+    );
+
+    expect(xml).toContain('reason="error"');
+    expect(xml).not.toContain('truncated');
+  });
 });

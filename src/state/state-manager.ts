@@ -9,7 +9,7 @@
  */
 
 import { randomUUID } from 'crypto';
-import type { BaseSnapshot, ReadableNode } from '../snapshot/snapshot.types.js';
+import type { BaseSnapshot, ReadableNode, SnapshotTruncation } from '../snapshot/snapshot.types.js';
 import type {
   StateResponse,
   StateResponseObject,
@@ -180,7 +180,12 @@ export class StateManager {
     const health = validateSnapshotHealth(snapshot);
     if (isErrorHealth(health)) {
       // Return error baseline for empty/failed snapshots
-      return this.createErrorBaseline('error', health.message ?? 'Empty snapshot');
+      // Keep the truncation marker: the cap may have dropped every visible node
+      return this.createErrorBaseline(
+        'error',
+        health.message ?? 'Empty snapshot',
+        snapshot.meta.truncated
+      );
     }
 
     // Compute document ID
@@ -329,7 +334,8 @@ export class StateManager {
    */
   private createErrorBaseline(
     _reason: 'error' | 'concurrent_call',
-    errorMessage: string
+    errorMessage: string,
+    truncation?: SnapshotTruncation
   ): StateResponse {
     // Minimal state for error baseline
     const state: StateHandle = {
@@ -370,6 +376,10 @@ export class StateManager {
       atoms,
       tokens: 0,
     };
+
+    if (truncation) {
+      response.truncation = truncation;
+    }
 
     return renderStateXml(response);
   }
