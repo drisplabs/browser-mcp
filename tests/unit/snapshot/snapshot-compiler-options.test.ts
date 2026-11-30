@@ -241,7 +241,7 @@ function buildAxTreeWithSelect(includeOptions = false) {
         name: { value: 'Red' },
         ignored: false,
         properties: [{ name: 'selected', value: { value: true } }],
-      } as (typeof nodes)[0],
+      },
       {
         nodeId: 'ax-13',
         backendDOMNodeId: 13,
@@ -249,7 +249,7 @@ function buildAxTreeWithSelect(includeOptions = false) {
         name: { value: 'Blue' },
         ignored: false,
         properties: [],
-      } as (typeof nodes)[0]
+      }
     );
   }
 

@@ -100,7 +100,7 @@ describe('stabilizeDom', () => {
         evaluate: vi.fn().mockRejectedValue(new Error('Execution context was destroyed')),
       } as unknown as Page;
 
-      const result = await stabilizeDom(mockPage as unknown as Page);
+      const result = await stabilizeDom(mockPage);
 
       expect(result.status).toBe('error');
       expect(result.warning).toContain('Stabilization interrupted');
@@ -112,7 +112,7 @@ describe('stabilizeDom', () => {
         evaluate: vi.fn().mockRejectedValue('Navigation occurred'),
       } as unknown as Page;
 
-      const result = await stabilizeDom(mockPage as unknown as Page);
+      const result = await stabilizeDom(mockPage);
 
       expect(result.status).toBe('error');
       expect(result.warning).toContain('Navigation occurred');

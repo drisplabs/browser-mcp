@@ -35,7 +35,7 @@ function createNode(
     layout: {
       bbox: { x: 100, y: 100, w: 200, h: 100 },
     },
-    attributes: attributes as ReadableNode['attributes'],
+    attributes: attributes,
     ...rest,
   };
 }
