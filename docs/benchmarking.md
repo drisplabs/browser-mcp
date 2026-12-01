@@ -25,9 +25,9 @@ Every run writes `bench/results/<timestamp>.json` (gitignored), prints a table, 
 | `rtt`            | Client round trip: what the agent waits for.                                                                                              |
 | `server`         | Time inside the tool handler, from the trace. Regressions are judged on this.                                                             |
 | `action`         | The CDP action itself: the click, key, `goto` or `goBack`.                                                                                |
-| `stabilize`      | Waiting for the page to settle after the action (DOM quiet, then network idle).                                                           |
+| `stabilize`      | Waiting for the page to settle after the action: DOM quiet, no new request, and the action's requests done (`stabilizePage`).             |
 | `observations`   | Reading DOM mutations that happened during the action window.                                                                             |
-| `settle`         | The short DOM-quiet wait just before a snapshot is compiled (`captureWithStabilization`).                                                 |
+| `settle`         | The DOM-quiet wait before a standalone `snapshot` is compiled. Skipped after an action or navigation, which already stabilized.           |
 | `snapshot`       | `SnapshotCompiler.compile`. The JSON results split it into `snapshot/dom`, `snapshot/ax`, `snapshot/interactivity` and `snapshot/layout`. |
 | `state_response` | StateManager diffing, eids, layers and the rendered XML.                                                                                  |
 | `render`         | Wrapping the result into an MCP response.                                                                                                 |
@@ -74,7 +74,7 @@ Tools that take well under a millisecond (`find`, `get_element`, `get_field`, th
 
 ### Long-polling: current behaviour
 
-`navigate:simple->longpoll` starts the poll 200 ms after DOMContentLoaded. The network tracker sees it, the network never goes quiet, and `stabilize` runs to the 5 s `NAVIGATION_NETWORK_IDLE_TIMEOUT_MS`, so the call takes about 5.1 s. `navigate:simple->longpoll-early` (`longpoll.html?early`) starts the same poll from an inline script, before DOMContentLoaded. `navigateTo` resets the tracker after `goto` returns at DOMContentLoaded, so that request is never counted and the page is reported idle after the 500 ms quiet window. Both scenarios record today's behaviour, not a target. Each is capped at 3 iterations and no warmup to keep the run short (every call already starts from a fresh navigation).
+`navigate:simple->longpoll` starts the poll 200 ms after DOMContentLoaded. The network tracker counts it as an action request with no response headers yet, so the page never settles and `stabilize` runs to the 5 s navigation budget (about 5.0 s). `navigate:simple->longpoll-early` (`longpoll.html?early`) starts the same poll from an inline script, before DOMContentLoaded. The tracker is reset before the navigation, so the request is counted. It is a `fetch`, and the navigation policy keeps counting fetch, XHR and script requests until the 5 s budget (a page's first data request can legitimately take seconds), so this call also takes about 5.0 s. Only stream requests (`media`, `EventSource`) that started before DOMContentLoaded stop counting 1.5 s after it. Both scenarios record today's behaviour, not a target. Each is capped at 3 iterations and no warmup to keep the run short (every call already starts from a fresh navigation).
 
 ## Baseline and regressions
 

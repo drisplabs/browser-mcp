@@ -15,7 +15,7 @@ import {
   type CaptureWithStabilizationResult,
 } from '../snapshot/snapshot-health.js';
 import type { CaptureSnapshotFn } from './execute-action.js';
-import type { ToolContext } from './tool-context.types.js';
+import type { ToolContext, SnapshotCaptureOptions } from './tool-context.types.js';
 
 /**
  * Build runtime health details from a capture attempt.
@@ -43,12 +43,15 @@ export function buildRuntimeHealth(
 export async function captureSnapshotWithRecovery(
   ctx: ToolContext,
   handle: PageHandle,
-  pageId: string
+  pageId: string,
+  options: SnapshotCaptureOptions = {}
 ): Promise<{ snapshot: BaseSnapshot; handle: PageHandle; runtime_health: RuntimeHealth }> {
   const ensureResult = await ctx.ensureCdpSession(handle);
   handle = ensureResult.handle;
 
-  let result = await captureWithStabilization(handle.cdp, handle.page, pageId);
+  let result = await captureWithStabilization(handle.cdp, handle.page, pageId, {
+    skipInitialSettle: options.settled === true,
+  });
   let runtime_health = buildRuntimeHealth(ensureResult.runtime_health.cdp, result);
 
   if (!result.health.valid) {
@@ -74,8 +77,13 @@ export function createActionCapture(
   handleRef: { current: PageHandle },
   pageId: string
 ): CaptureSnapshotFn {
-  return async () => {
-    const captureResult = await captureSnapshotWithRecovery(ctx, handleRef.current, pageId);
+  return async (options) => {
+    const captureResult = await captureSnapshotWithRecovery(
+      ctx,
+      handleRef.current,
+      pageId,
+      options
+    );
     handleRef.current = captureResult.handle;
     return {
       snapshot: captureResult.snapshot,

@@ -103,6 +103,11 @@ export interface CaptureWithStabilizationOptions {
   quietWindowMs?: number;
   /** DOM stabilization max timeout in ms (default: 2000) */
   maxTimeoutMs?: number;
+  /**
+   * Skip the DOM settle before the first attempt, because the caller has just
+   * stabilized the page. Retries still settle. (default: false)
+   */
+  skipInitialSettle?: boolean;
 }
 
 /**
@@ -137,7 +142,13 @@ export async function captureWithStabilization(
   pageId: string,
   options: CaptureWithStabilizationOptions = {}
 ): Promise<CaptureWithStabilizationResult> {
-  const { maxRetries = 3, retryDelayMs = 500, quietWindowMs = 100, maxTimeoutMs = 2000 } = options;
+  const {
+    maxRetries = 3,
+    retryDelayMs = 500,
+    quietWindowMs = 100,
+    maxTimeoutMs = 2000,
+    skipInitialSettle = false,
+  } = options;
 
   // Import compileSnapshot dynamically to avoid circular dependency
   const { compileSnapshot } = await import('./index.js');
@@ -150,11 +161,13 @@ export async function captureWithStabilization(
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     attempts = attempt + 1;
 
-    // Wait for DOM to stabilize
-    const stabResult = await span('settle', () =>
-      stabilizeDom(page, { quietWindowMs, maxTimeoutMs })
-    );
-    stabilizationStatus = stabResult.status;
+    // Wait for DOM to stabilize, unless the caller just did
+    if (attempt > 0 || !skipInitialSettle) {
+      const stabResult = await span('settle', () =>
+        stabilizeDom(page, { quietWindowMs, maxTimeoutMs })
+      );
+      stabilizationStatus = stabResult.status;
+    }
 
     // Capture snapshot
     const snapshot = await compileSnapshot(cdp, page, pageId);

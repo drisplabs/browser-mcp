@@ -10,6 +10,8 @@ import {
   getOrCreateTracker,
   removeTracker,
   hasTracker,
+  BODY_STALL_MS,
+  STALE_REQUEST_MS,
 } from '../../../src/browser/page-network-tracker.js';
 import type { Page } from 'puppeteer-core';
 import {
@@ -231,6 +233,212 @@ describe('PageNetworkTracker', () => {
 
       await expect(promise1).resolves.toBe(true);
       await expect(promise2).resolves.toBe(true);
+    });
+  });
+
+  describe('response settling (#117)', () => {
+    const emitResponse = (req: unknown): void => page.emitEvent('response', { request: () => req });
+
+    /** Give the mock page a Puppeteer-style `_client()` that can emit dataReceived. */
+    function withCdpClient(): (requestId: string) => void {
+      const handlers = new Set<(p: { requestId: string }) => void>();
+      (page as unknown as { _client: () => unknown })._client = () => ({
+        on: (_event: string, h: (p: { requestId: string }) => void) => handlers.add(h),
+        off: (_event: string, h: (p: { requestId: string }) => void) => handlers.delete(h),
+      });
+      return (requestId) => {
+        for (const h of handlers) h({ requestId });
+      };
+    }
+
+    function emitRequestWithId(id: string, resourceType = 'fetch') {
+      const req = createMockHTTPRequest({ resourceType });
+      (req as unknown as { id: string }).id = id;
+      page.emitEvent('request', req);
+      return req;
+    }
+
+    it('settles a fetch once its body stalls after the headers, without loadingFinished', async () => {
+      // Chrome never reports loadingFinished for an unread no-store fetch body.
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      const req = page.emitRequest({ resourceType: 'fetch' });
+      const promise = tracker.waitForQuiet(3000, 0);
+      expect(tracker.getInflightCount()).toBe(1);
+
+      emitResponse(req);
+      expect(tracker.getInflightCount()).toBe(1); // headers alone don't settle it
+
+      await vi.advanceTimersByTimeAsync(BODY_STALL_MS);
+      expect(tracker.getInflightCount()).toBe(0);
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(promise).resolves.toBe(true);
+    });
+
+    it('keeps a streaming body in flight while data keeps arriving', async () => {
+      const emitData = withCdpClient();
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      const req = emitRequestWithId('r1');
+      emitResponse(req);
+      for (let i = 0; i < 5; i++) {
+        await vi.advanceTimersByTimeAsync(BODY_STALL_MS - 20);
+        emitData('r1');
+      }
+      expect(tracker.getInflightCount()).toBe(1);
+
+      await vi.advanceTimersByTimeAsync(BODY_STALL_MS);
+      expect(tracker.getInflightCount()).toBe(0);
+    });
+
+    it('puts a stalled body back in flight when data arrives again', async () => {
+      const emitData = withCdpClient();
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      const req = emitRequestWithId('r2');
+      emitResponse(req);
+      await vi.advanceTimersByTimeAsync(BODY_STALL_MS);
+      expect(tracker.getInflightCount()).toBe(0);
+
+      const mark = tracker.getActivityMark();
+      emitData('r2');
+      expect(tracker.getInflightCount()).toBe(1);
+      expect(tracker.hasActivitySince(mark)).toBe(true);
+
+      page.emitRequestFinished(req);
+      expect(tracker.getInflightCount()).toBe(0);
+    });
+
+    it('does not count data on a request the filter excludes as activity', async () => {
+      // e.g. an EventSource from page load that sends every 200 ms
+      const emitData = withCdpClient();
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      const stream = emitRequestWithId('sse', 'eventsource');
+      emitResponse(stream);
+      await vi.advanceTimersByTimeAsync(BODY_STALL_MS);
+      const since = tracker.getRequestSeq(); // action window opens
+
+      const mark = tracker.getActivityMark();
+      emitData('sse');
+      expect(tracker.hasActivitySince(mark, { sinceSeq: since })).toBe(false);
+      expect(tracker.getInflightCount({ sinceSeq: since })).toBe(0);
+      expect(tracker.hasActivitySince(mark)).toBe(true); // unfiltered: it is activity
+    });
+
+    it('ignoreStreamsUpToSeq drops only stream types', () => {
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      page.emitRequest({ resourceType: 'eventsource' });
+      page.emitRequest({ resourceType: 'media' });
+      page.emitRequest({ resourceType: 'fetch' }); // e.g. the first data request
+      const upTo = tracker.getRequestSeq();
+      page.emitRequest({ resourceType: 'eventsource' }); // opened later: still counts
+
+      expect(tracker.getInflightCount({ ignoreStreamsUpToSeq: upTo })).toBe(2);
+    });
+
+    it('settles xhr, eventsource and media on stall too', async () => {
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      emitResponse(page.emitRequest({ resourceType: 'xhr' }));
+      emitResponse(page.emitRequest({ resourceType: 'eventsource' }));
+      emitResponse(page.emitRequest({ resourceType: 'media' }));
+      await vi.advanceTimersByTimeAsync(BODY_STALL_MS);
+      expect(tracker.getInflightCount()).toBe(0);
+    });
+
+    it('drops entries older than STALE_REQUEST_MS', async () => {
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      page.emitRequest({ resourceType: 'script' }); // never finishes
+      await vi.advanceTimersByTimeAsync(STALE_REQUEST_MS + 1);
+      page.emitRequest({ resourceType: 'script' }); // pruning runs on new requests
+      expect(tracker.getInflightCount()).toBe(1);
+    });
+
+    it('keeps documents, scripts and images in flight until they finish', () => {
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      const script = page.emitRequest({ resourceType: 'script' });
+      emitResponse(script);
+      expect(tracker.getInflightCount()).toBe(1);
+
+      page.emitRequestFinished(script);
+      expect(tracker.getInflightCount()).toBe(0);
+    });
+
+    it('ignores a finish event for a request it never saw start', () => {
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      const tracked = page.emitRequest();
+      page.emitRequestFinished(createMockHTTPRequest());
+      expect(tracker.getInflightCount()).toBe(1);
+      page.emitRequestFinished(tracked);
+      expect(tracker.getInflightCount()).toBe(0);
+    });
+  });
+
+  describe('sinceSeq', () => {
+    it('only waits for requests started after the given sequence number', async () => {
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      // A long poll already in flight before the action
+      page.emitRequest({ resourceType: 'fetch' });
+      const since = tracker.getRequestSeq();
+
+      const promise = tracker.waitForQuiet(3000, 100, { sinceSeq: since });
+      await vi.advanceTimersByTimeAsync(100);
+      await expect(promise).resolves.toBe(true);
+      expect(tracker.getInflightCount()).toBe(1);
+      expect(tracker.getInflightCount(since)).toBe(0);
+    });
+
+    it('waits for a request started after the sequence number', async () => {
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+      const since = tracker.getRequestSeq();
+
+      const req = page.emitRequest();
+      expect(tracker.getRequestSeq()).toBe(since + 1);
+
+      let settled = false;
+      const promise = tracker.waitForQuiet(3000, 100, { sinceSeq: since }).then((v) => {
+        settled = true;
+        return v;
+      });
+      await vi.advanceTimersByTimeAsync(500);
+      expect(settled).toBe(false);
+
+      page.emitRequestFinished(req);
+      await vi.advanceTimersByTimeAsync(100);
+      await expect(promise).resolves.toBe(true);
+    });
+
+    it('gives each waiter its own quiet window', async () => {
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      const order: string[] = [];
+      const long = tracker.waitForQuiet(3000, 500).then(() => order.push('long'));
+      const short = tracker.waitForQuiet(3000, 50).then(() => order.push('short'));
+
+      await vi.advanceTimersByTimeAsync(50);
+      await short;
+      expect(order).toEqual(['short']);
+      await vi.advanceTimersByTimeAsync(450);
+      await long;
+      expect(order).toEqual(['short', 'long']);
     });
   });
 

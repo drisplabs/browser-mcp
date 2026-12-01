@@ -11,8 +11,8 @@ import {
   GoForwardInputSchema,
   ReloadInputSchema,
 } from './tool-schemas.js';
-import { stabilizeAfterNavigation } from './action-stabilization.js';
 import { span, spanSync } from '../lib/bench-trace.js';
+import { navigateAndStabilize } from '../browser/page-stabilization.js';
 import { buildClosePageResponse, buildListPagesResponse } from './response-builder.js';
 import type { ToolContext } from './tool-context.types.js';
 
@@ -44,29 +44,30 @@ async function executeNavigationAction(
   // Clear dependency tracker before navigation (old dependencies no longer valid)
   ctx.getDependencyTracker().clearPage(page_id);
 
-  // Execute navigation
-  await span('action', async () => {
+  // Execute navigation and wait for the page to settle. Same policy as
+  // navigate (SessionManager.navigateTo): resolve at domcontentloaded, then
+  // wait for DOM quiet and the new document's requests.
+  const page = handle.page;
+  const options = { waitUntil: 'domcontentloaded' } as const;
+  await navigateAndStabilize(page, async () => {
     switch (action) {
       case 'back':
-        await handle.page.goBack();
+        await page.goBack(options);
         break;
       case 'forward':
-        await handle.page.goForward();
+        await page.goForward(options);
         break;
       case 'reload':
-        await handle.page.reload();
+        await page.reload(options);
         break;
     }
   });
 
-  // Wait for page to stabilize (DOM + network idle)
-  await stabilizeAfterNavigation(handle.page);
-
   // Re-inject observation accumulator (new document context after navigation)
-  await ctx.getObservationAccumulator().inject(handle.page);
+  await ctx.getObservationAccumulator().inject(page);
 
-  // Auto-capture snapshot after navigation
-  const captureResult = await ctx.captureSnapshotWithRecovery(handle, page_id);
+  // Auto-capture snapshot after navigation (already stabilized: skip the settle)
+  const captureResult = await ctx.captureSnapshotWithRecovery(handle, page_id, { settled: true });
   handle = captureResult.handle;
   const snapshot = captureResult.snapshot;
   ctx.getSnapshotStore().store(page_id, snapshot);
@@ -162,7 +163,8 @@ export async function navigate(
   await ctx.navigateTo(page_id, input.url);
 
   // Auto-capture snapshot after navigation
-  const captureResult = await ctx.captureSnapshotWithRecovery(handle, page_id);
+  // navigateTo already stabilized the page: skip the pre-snapshot settle
+  const captureResult = await ctx.captureSnapshotWithRecovery(handle, page_id, { settled: true });
   handle = captureResult.handle;
   const snapshot = captureResult.snapshot;
   ctx.getSnapshotStore().store(page_id, snapshot);

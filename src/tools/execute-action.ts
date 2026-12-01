@@ -15,10 +15,15 @@ import type { ClickOutcome } from '../state/element-ref.types.js';
 import type { RuntimeHealth } from '../state/health.types.js';
 import { ATTACHMENT_SIGNIFICANCE_THRESHOLD } from '../observation/observation.types.js';
 import { span } from '../lib/bench-trace.js';
+import type { StabilizationPolicy } from '../browser/page-stabilization.js';
 
-import type { ToolContext } from './tool-context.types.js';
+import type { ToolContext, SnapshotCaptureOptions } from './tool-context.types.js';
 import { computeObservedEffect } from './effect-tracker.js';
-import { stabilizeAfterAction, captureSnapshotFallback } from './action-stabilization.js';
+import {
+  stabilizeAfterAction,
+  beginActionWindow,
+  captureSnapshotFallback,
+} from './action-stabilization.js';
 import { isStaleElementError, handleStaleElementRetry } from './stale-element-retry.js';
 import { captureNavigationState, checkNavigationOccurred } from './navigation-detection.js';
 
@@ -63,10 +68,18 @@ export interface ActionResultWithOutcome extends ActionResult {
 /**
  * Snapshot capture function for action flows.
  */
-export type CaptureSnapshotFn = () => Promise<{
+export type CaptureSnapshotFn = (options?: SnapshotCaptureOptions) => Promise<{
   snapshot: BaseSnapshot;
   runtime_health: RuntimeHealth;
 }>;
+
+/**
+ * Options for {@link executeAction} and {@link executeActionWithRetry}.
+ */
+export interface ExecuteActionOptions {
+  /** Stabilization policy after the action (default: the click/select/hover policy). */
+  stabilization?: Readonly<StabilizationPolicy>;
+}
 
 // ============================================================================
 // Action Execution
@@ -92,7 +105,8 @@ export async function executeAction(
   handle: PageHandle,
   action: () => Promise<void>,
   ctx: ToolContext,
-  captureSnapshot?: CaptureSnapshotFn
+  captureSnapshot?: CaptureSnapshotFn,
+  options: ExecuteActionOptions = {}
 ): Promise<ActionResult> {
   let success = true;
   let error: string | undefined;
@@ -103,6 +117,9 @@ export async function executeAction(
   // Ensure observation accumulator is injected
   await ctx.getObservationAccumulator().ensureInjected(handle.page);
 
+  // Requests started from here on count as caused by the action
+  const actionWindow = beginActionWindow(handle.page);
+
   // Execute action - if this throws, we catch and return error
   try {
     await span('action', action);
@@ -112,7 +129,7 @@ export async function executeAction(
   }
 
   // Stabilize page after action (handles both SPA updates and full navigations)
-  await stabilizeAfterAction(handle.page);
+  await stabilizeAfterAction(handle.page, actionWindow, options.stabilization);
 
   // Capture observations from the action window
   const observations = await span('observations', () =>
@@ -121,7 +138,8 @@ export async function executeAction(
 
   // Capture snapshot
   const capture = captureSnapshot ?? (() => captureSnapshotFallback(handle));
-  const captureResult = await capture();
+  // Already stabilized above, so skip the pre-snapshot settle
+  const captureResult = await capture({ settled: true });
   const snapshot = captureResult.snapshot;
 
   // Filter observations to reduce noise (threshold 5 requires semantic signals)
@@ -175,7 +193,8 @@ export async function executeActionWithRetry(
   action: (backendNodeId: number) => Promise<void>,
   ctx: ToolContext,
   snapshotStore?: { store: (pageId: string, snapshot: BaseSnapshot) => void },
-  captureSnapshot?: CaptureSnapshotFn
+  captureSnapshot?: CaptureSnapshotFn,
+  options: ExecuteActionOptions = {}
 ): Promise<ActionResult> {
   let success = true;
   let error: string | undefined;
@@ -186,6 +205,9 @@ export async function executeActionWithRetry(
 
   // Ensure observation accumulator is injected
   await ctx.getObservationAccumulator().ensureInjected(handle.page);
+
+  // Requests started from here on count as caused by the action
+  const actionWindow = beginActionWindow(handle.page);
 
   const capture = captureSnapshot ?? (() => captureSnapshotFallback(handle));
 
@@ -231,7 +253,7 @@ export async function executeActionWithRetry(
   }
 
   // Stabilize page after action (handles both SPA updates and full navigations)
-  await stabilizeAfterAction(handle.page);
+  await stabilizeAfterAction(handle.page, actionWindow, options.stabilization);
 
   // Capture observations from the action window
   const observations = await span('observations', () =>
@@ -239,7 +261,8 @@ export async function executeActionWithRetry(
   );
 
   // Capture final snapshot
-  const captureResult = await capture();
+  // Already stabilized above, so skip the pre-snapshot settle
+  const captureResult = await capture({ settled: true });
   const snapshot = captureResult.snapshot;
 
   // Filter observations to reduce noise (threshold 5 requires semantic signals)
@@ -324,6 +347,9 @@ export async function executeActionWithOutcome(
   // Ensure observation accumulator is injected
   await ctx.getObservationAccumulator().ensureInjected(handle.page);
 
+  // Requests started from here on count as caused by the action
+  const actionWindow = beginActionWindow(handle.page);
+
   const capture = captureSnapshot ?? (() => captureSnapshotFallback(handle));
 
   // Capture pre-click navigation state
@@ -379,7 +405,7 @@ export async function executeActionWithOutcome(
   }
 
   // Stabilize page after action (handles both SPA updates and full navigations)
-  await stabilizeAfterAction(handle.page);
+  await stabilizeAfterAction(handle.page, actionWindow);
 
   // Capture observations from the action window
   const observations = await span('observations', () =>
@@ -387,7 +413,8 @@ export async function executeActionWithOutcome(
   );
 
   // Capture final snapshot
-  const captureResult = await capture();
+  // Already stabilized above, so skip the pre-snapshot settle
+  const captureResult = await capture({ settled: true });
   const snapshot = captureResult.snapshot;
 
   // Filter observations to reduce noise (threshold 5 requires semantic signals)

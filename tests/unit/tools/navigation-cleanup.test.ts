@@ -59,9 +59,11 @@ const mockSessionManager = {
 };
 
 // Mock only the modules that are still directly imported by navigation-tools
-vi.mock('../../../src/tools/action-stabilization.js', () => ({
-  stabilizeAfterNavigation: vi.fn().mockResolvedValue(undefined),
-  captureSnapshotFallback: vi.fn(),
+vi.mock('../../../src/browser/page-stabilization.js', () => ({
+  navigateAndStabilize: vi.fn(async (_page: unknown, navigate: () => Promise<unknown>) => {
+    await navigate();
+    return { status: 'stable', waitTimeMs: 0 };
+  }),
 }));
 
 vi.mock('../../../src/tools/response-builder.js', () => ({

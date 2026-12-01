@@ -26,6 +26,11 @@ vi.mock('puppeteer-core', () => ({
   },
 }));
 
+// The mock page can't run the in-page MutationObserver; treat the DOM as quiet.
+vi.mock('../../../src/delta/dom-stabilizer.js', () => ({
+  stabilizeDom: vi.fn().mockResolvedValue({ status: 'stable', waitTimeMs: 0, mutationCount: 0 }),
+}));
+
 // Import AFTER mocking
 import puppeteer from 'puppeteer-core';
 
