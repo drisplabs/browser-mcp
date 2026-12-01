@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bench: iframe inner</title>
+  </head>
+  <body>
+    <form id="pay" onsubmit="return false;">
+      <h2>Payment</h2>
+      <label>Cardholder name <input type="text" name="cardholder" /></label>
+      <label>Promo code <input type="text" name="promo" /></label>
+      <label>
+        Plan
+        <select name="plan">
+          <option>Basic</option>
+          <option>Pro</option>
+        </select>
+      </label>
+      <label><input type="checkbox" name="save" /> Save card</label>
+      <button type="button" id="apply">Apply code</button>
+      <button type="submit">Pay now</button>
+      <p id="status" role="status"></p>
+    </form>
+    <script>
+      let applied = 0;
+      document.getElementById('apply').addEventListener('click', () => {
+        applied++;
+        document.getElementById('status').textContent = 'Code applied ' + applied + ' time(s)';
+      });
+    </script>
+  </body>
+</html>

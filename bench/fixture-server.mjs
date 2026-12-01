@@ -3,8 +3,10 @@
  *
  * Serves bench/fixtures/*.html on an ephemeral 127.0.0.1 port, plus
  * `/api/delay?ms=N`, which answers after N ms (capped at 5000) so scenarios can
- * exercise the network-idle wait. Records the first User-Agent it sees so the
- * results can say which Chrome produced them.
+ * exercise the network-idle wait, and `/api/poll?hold=N`, a long-poll endpoint
+ * that holds the response open for N ms (default and cap 30000) so the network
+ * never goes idle. Records the first User-Agent it sees so the results can say
+ * which Chrome produced them.
  */
 
 import { createServer } from 'node:http';
@@ -32,6 +34,17 @@ export async function startFixtureServer() {
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
         res.end(JSON.stringify({ ok: true, ms }));
       }, ms);
+      return;
+    }
+
+    if (url.pathname === '/api/poll') {
+      const held = Math.min(Number(url.searchParams.get('hold')) || 30000, 30000);
+      const timer = setTimeout(() => {
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        res.end(JSON.stringify({ held }));
+      }, held);
+      // The page navigating away aborts the request; drop the timer with it.
+      res.on('close', () => clearTimeout(timer));
       return;
     }
 

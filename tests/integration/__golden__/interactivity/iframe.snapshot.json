@@ -1,0 +1,23 @@
+{
+  "candidates": 26,
+  "detected": {
+    "#document[-1]>html[1]>body[1]>header[0]>nav[0]>a[0]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>header[0]>nav[0]>a[1]>#text[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[1]>iframe[3]>#document[-1]>html[1]>body[1]>form#pay[0]>button#apply[5]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    }
+  }
+}

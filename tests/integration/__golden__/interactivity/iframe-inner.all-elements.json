@@ -1,0 +1,11 @@
+{
+  "candidates": 33,
+  "detected": {
+    "#document[-1]>html[1]>body[1]>form#pay[0]>button#apply[5]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "self"
+    }
+  }
+}

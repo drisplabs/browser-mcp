@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bench: Same-origin iframe</title>
+  </head>
+  <body>
+    <header>
+      <nav aria-label="Primary">
+        <a href="#home">Home</a>
+        <a href="#orders">Orders</a>
+      </nav>
+    </header>
+    <main>
+      <h1>Checkout</h1>
+      <p>The payment form below lives in a same-origin iframe.</p>
+      <button type="button" id="outer">Outer action</button>
+      <iframe
+        src="iframe-inner.html"
+        title="Payment form"
+        width="600"
+        height="320"
+        style="border: 1px solid #ccc"
+      ></iframe>
+    </main>
+  </body>
+</html>

@@ -11,6 +11,7 @@ import {
   type NetworkFilter,
 } from '../browser/page-network-recorder.js';
 import { escapeXml } from '../lib/text-utils.js';
+import { spanSync } from '../lib/bench-trace.js';
 import {
   ListNetworkCallsInputSchema,
   SearchNetworkCallsInputSchema,
@@ -112,44 +113,58 @@ function entryToXml(entry: NetworkEntry, includeHeaders: boolean, includeBody: b
 // ============================================================================
 
 export function listNetworkCalls(rawInput: unknown, ctx: ToolContext): string {
-  const input: ListNetworkCallsInput = ListNetworkCallsInputSchema.parse(rawInput);
+  const input: ListNetworkCallsInput = spanSync('input', () =>
+    ListNetworkCallsInputSchema.parse(rawInput)
+  );
   const handle = ctx.resolveExistingPage(input.page_id);
 
-  const recorder = getOrCreateRecorder(handle.page);
-  const filter = buildFilter(input);
-  const result = recorder.getEntries(filter, input.offset, input.limit);
-  const stats = recorder.getStats();
+  const { result, stats } = spanSync('query', () => {
+    const recorder = getOrCreateRecorder(handle.page);
+    const filter = buildFilter(input);
+    return {
+      result: recorder.getEntries(filter, input.offset, input.limit),
+      stats: recorder.getStats(),
+    };
+  });
 
-  const lines: string[] = [];
-  lines.push(
-    `<network_calls page_id="${escapeXml(handle.page_id)}" total="${result.total}" shown="${result.entries.length}" offset="${input.offset}" recorded="${stats.total}">`
-  );
+  return spanSync('response', () => {
+    const lines: string[] = [];
+    lines.push(
+      `<network_calls page_id="${escapeXml(handle.page_id)}" total="${result.total}" shown="${result.entries.length}" offset="${input.offset}" recorded="${stats.total}">`
+    );
 
-  for (const entry of result.entries) {
-    lines.push(entryToXml(entry, false, false));
-  }
+    for (const entry of result.entries) {
+      lines.push(entryToXml(entry, false, false));
+    }
 
-  lines.push('</network_calls>');
-  return lines.join('\n');
+    lines.push('</network_calls>');
+    return lines.join('\n');
+  });
 }
 
 export function searchNetworkCalls(rawInput: unknown, ctx: ToolContext): string {
-  const input: SearchNetworkCallsInput = SearchNetworkCallsInputSchema.parse(rawInput);
+  const input: SearchNetworkCallsInput = spanSync('input', () =>
+    SearchNetworkCallsInputSchema.parse(rawInput)
+  );
   const handle = ctx.resolveExistingPage(input.page_id);
 
-  const recorder = getOrCreateRecorder(handle.page);
-  const filter = buildFilter(input);
-  const result = recorder.search(input.url_pattern, input.url_regex, filter, input.limit);
+  const result = spanSync('query', () => {
+    const recorder = getOrCreateRecorder(handle.page);
+    const filter = buildFilter(input);
+    return recorder.search(input.url_pattern, input.url_regex, filter, input.limit);
+  });
 
-  const lines: string[] = [];
-  lines.push(
-    `<network_calls page_id="${escapeXml(handle.page_id)}" total="${result.total}" shown="${result.entries.length}" pattern="${escapeXml(input.url_pattern)}">`
-  );
+  return spanSync('response', () => {
+    const lines: string[] = [];
+    lines.push(
+      `<network_calls page_id="${escapeXml(handle.page_id)}" total="${result.total}" shown="${result.entries.length}" pattern="${escapeXml(input.url_pattern)}">`
+    );
 
-  for (const entry of result.entries) {
-    lines.push(entryToXml(entry, input.include_headers, input.include_body));
-  }
+    for (const entry of result.entries) {
+      lines.push(entryToXml(entry, input.include_headers, input.include_body));
+    }
 
-  lines.push('</network_calls>');
-  return lines.join('\n');
+    lines.push('</network_calls>');
+    return lines.join('\n');
+  });
 }

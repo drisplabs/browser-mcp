@@ -14,6 +14,7 @@ import { captureScreenshot, getElementBoundingBox } from '../screenshot/index.js
 import { executeAction } from './execute-action.js';
 import type { ToolContext } from './tool-context.types.js';
 import { prepareActionContext } from './action-context.js';
+import { span } from '../lib/bench-trace.js';
 
 /**
  * Drag from one point to another.
@@ -141,14 +142,15 @@ export async function takeScreenshot(
   const pageId = handle.page_id;
 
   // Ensure CDP session is healthy (auto-repair if needed)
-  const ensureResult = await ctx.ensureCdpSession(handle);
+  const ensureResult = await span('cdp_session', () => ctx.ensureCdpSession(handle));
   handle = ensureResult.handle;
 
   let clip: import('devtools-protocol').Protocol.Page.Viewport | undefined;
   if (input.eid) {
     const snapshot = ctx.requireSnapshot(pageId);
     const node = ctx.resolveElementByEid(pageId, input.eid, snapshot);
-    clip = await getElementBoundingBox(handle.cdp, node.backend_node_id);
+    const cdp = handle.cdp;
+    clip = await span('element_box', () => getElementBoundingBox(cdp, node.backend_node_id));
   }
 
   return captureScreenshot(handle.cdp, {

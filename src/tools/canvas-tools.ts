@@ -10,6 +10,7 @@ import { InspectCanvasInputSchema } from './tool-schemas.js';
 import { captureScreenshot, getElementBoundingBox } from '../screenshot/index.js';
 import type { CompositeResult, ImageResult, FileResult } from './tool-result.types.js';
 import type { ToolContext } from './tool-context.types.js';
+import { span } from '../lib/bench-trace.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -356,30 +357,37 @@ export async function inspectCanvas(rawInput: unknown, ctx: ToolContext): Promis
   let handle = ctx.resolveExistingPage(input.page_id);
   const pageId = handle.page_id;
 
-  const ensureResult = await ctx.ensureCdpSession(handle);
+  const ensureResult = await span('cdp_session', () => ctx.ensureCdpSession(handle));
   handle = ensureResult.handle;
+  const cdp = handle.cdp;
 
   const snapshot = ctx.requireSnapshot(pageId);
   const node = ctx.resolveElementByEid(pageId, input.eid, snapshot);
 
   // Scroll canvas into view before computing bounding box and overlay
-  await handle.cdp.send('DOM.scrollIntoViewIfNeeded', {
-    backendNodeId: node.backend_node_id,
-  });
+  await span('scroll', () =>
+    cdp.send('DOM.scrollIntoViewIfNeeded', {
+      backendNodeId: node.backend_node_id,
+    })
+  );
 
   // Parallelize independent CDP calls
-  const [clip, { object }] = await Promise.all([
-    getElementBoundingBox(handle.cdp, node.backend_node_id),
-    handle.cdp.send('DOM.resolveNode', { backendNodeId: node.backend_node_id }),
-  ]);
+  const [clip, { object }] = await span('resolve', () =>
+    Promise.all([
+      getElementBoundingBox(cdp, node.backend_node_id),
+      cdp.send('DOM.resolveNode', { backendNodeId: node.backend_node_id }),
+    ])
+  );
 
   // Detect canvas library and query scene graph
-  const detectResult = await handle.cdp.send('Runtime.callFunctionOn', {
-    objectId: object.objectId,
-    functionDeclaration: CANVAS_DETECT_SCRIPT,
-    returnByValue: true,
-    awaitPromise: false,
-  });
+  const detectResult = await span('detect', () =>
+    cdp.send('Runtime.callFunctionOn', {
+      objectId: object.objectId,
+      functionDeclaration: CANVAS_DETECT_SCRIPT,
+      returnByValue: true,
+      awaitPromise: false,
+    })
+  );
 
   const metadata: CanvasMetadata = (detectResult.result.value as CanvasMetadata) ?? {
     library: 'none',
@@ -390,24 +398,29 @@ export async function inspectCanvas(rawInput: unknown, ctx: ToolContext): Promis
   const gridSpacing = input.grid_spacing ?? 50;
 
   // Create overlay with grid and object bounding boxes
-  await handle.cdp.send('Runtime.callFunctionOn', {
-    objectId: object.objectId,
-    functionDeclaration: CANVAS_OVERLAY_SCRIPT,
-    arguments: [{ value: gridSpacing }, { value: metadata.objects as unknown }],
-    returnByValue: true,
-    awaitPromise: false,
-  });
+  await span('overlay', () =>
+    cdp.send('Runtime.callFunctionOn', {
+      objectId: object.objectId,
+      functionDeclaration: CANVAS_OVERLAY_SCRIPT,
+      arguments: [{ value: gridSpacing }, { value: metadata.objects as unknown }],
+      returnByValue: true,
+      awaitPromise: false,
+    })
+  );
 
-  // Capture screenshot with overlay, always clean up overlay + release objectId
+  // Capture screenshot with overlay, always clean up overlay + release objectId.
+  // captureScreenshot records nested screenshot/capture and screenshot/package spans.
   let screenshotResult: ImageResult | FileResult;
   try {
-    screenshotResult = await captureScreenshot(handle.cdp, {
-      format: input.format ?? 'png',
-      quality: input.quality,
-      clip,
-    });
+    screenshotResult = await span('screenshot', () =>
+      captureScreenshot(cdp, {
+        format: input.format ?? 'png',
+        quality: input.quality,
+        clip,
+      })
+    );
   } finally {
-    await cleanupInspection(handle.cdp, object.objectId);
+    await span('cleanup', () => cleanupInspection(cdp, object.objectId));
   }
 
   return { type: 'composite', text: JSON.stringify(metadata), image: screenshotResult };
