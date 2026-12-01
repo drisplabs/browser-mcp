@@ -1,3 +1,14 @@
+## [5.0.0] - 2026-12-01
+
+- perf(#117): cut stabilization time in the action transaction (#126)
+- feat(#120): benchmark every tool, plus iframe, shadow DOM, long-poll and canvas pages (#124)
+- perf(#118): batch CDP requests in snapshot interactivity detection (#125)
+- fix(deps): bump cross-spawn to 7.1.2 for GHSA-ghv9-86vm-4v8m (#127)
+- feat(#119): report snapshot truncation when a page exceeds the node cap (#121)
+- feat(#116): land the MCP tool speed benchmark (#122)
+- fix(deps): clear new high/critical audit advisories (#123)
+- fix(#110): upgrade puppeteer-core v24 → v25 to clear the extract-zip advisories (#112)
+
 ## [4.7.3] - 2026-09-18
 
 - fix(ci): version bump opens a release PR instead of pushing to main (#109)
