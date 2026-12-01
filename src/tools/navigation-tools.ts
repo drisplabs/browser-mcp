@@ -12,7 +12,7 @@ import {
   ReloadInputSchema,
 } from './tool-schemas.js';
 import { stabilizeAfterNavigation } from './action-stabilization.js';
-import { span } from '../lib/bench-trace.js';
+import { span, spanSync } from '../lib/bench-trace.js';
 import { buildClosePageResponse, buildListPagesResponse } from './response-builder.js';
 import type { ToolContext } from './tool-context.types.js';
 
@@ -89,31 +89,33 @@ export async function listPages(
   ctx: ToolContext
 ): Promise<import('./tool-schemas.js').ListPagesOutput> {
   // Sync to pick up any unregistered browser tabs
-  const pages = await ctx.syncPages();
-  const pageInfos = await Promise.all(
-    pages.map(async (h) => {
-      const liveUrl = h.page.url?.() ?? h.url ?? '';
-      let liveTitle = h.title ?? '';
+  const pages = await span('sync', () => ctx.syncPages());
+  const pageInfos = await span('titles', () =>
+    Promise.all(
+      pages.map(async (h) => {
+        const liveUrl = h.page.url?.() ?? h.url ?? '';
+        let liveTitle = h.title ?? '';
 
-      if (typeof h.page.title === 'function') {
-        try {
-          liveTitle = await h.page.title();
-        } catch {
-          // Ignore pages that cannot expose title in the current state.
+        if (typeof h.page.title === 'function') {
+          try {
+            liveTitle = await h.page.title();
+          } catch {
+            // Ignore pages that cannot expose title in the current state.
+          }
         }
-      }
 
-      h.url = liveUrl;
-      h.title = liveTitle;
+        h.url = liveUrl;
+        h.title = liveTitle;
 
-      return {
-        page_id: h.page_id,
-        url: liveUrl,
-        title: liveTitle,
-      };
-    })
+        return {
+          page_id: h.page_id,
+          url: liveUrl,
+          title: liveTitle,
+        };
+      })
+    )
   );
-  return buildListPagesResponse(pageInfos);
+  return spanSync('response', () => buildListPagesResponse(pageInfos));
 }
 
 /**
@@ -128,12 +130,14 @@ export async function closePage(
 ): Promise<import('./tool-schemas.js').ClosePageOutput> {
   const input = ClosePageInputSchema.parse(rawInput);
 
-  await ctx.closePage(input.page_id);
-  ctx.getSnapshotStore().removeByPageId(input.page_id);
-  ctx.removeStateManager(input.page_id);
-  ctx.getDependencyTracker().clearPage(input.page_id);
+  await span('close', () => ctx.closePage(input.page_id));
+  spanSync('cleanup', () => {
+    ctx.getSnapshotStore().removeByPageId(input.page_id);
+    ctx.removeStateManager(input.page_id);
+    ctx.getDependencyTracker().clearPage(input.page_id);
+  });
 
-  return buildClosePageResponse(input.page_id);
+  return spanSync('response', () => buildClosePageResponse(input.page_id));
 }
 
 /**

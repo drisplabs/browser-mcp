@@ -30,6 +30,7 @@ import { prepareActionContext } from './action-context.js';
 import type { ToolContext } from './tool-context.types.js';
 import { getSurface, isNonDomEid } from '../non-dom/surface-store.js';
 import { renderNonDomSurface, renderNonDomControlDetails } from '../non-dom/surface-xml.js';
+import { spanSync } from '../lib/bench-trace.js';
 
 /**
  * Capture a fresh snapshot of the current page.
@@ -121,7 +122,7 @@ export function findElements(
   rawInput: unknown,
   ctx: ToolContext
 ): import('./tool-schemas.js').FindElementsOutput {
-  const input = FindElementsInputSchema.parse(rawInput);
+  const input = spanSync('input', () => FindElementsInputSchema.parse(rawInput));
 
   const handle = ctx.resolveExistingPage(input.page_id);
   const page_id = handle.page_id;
@@ -146,68 +147,69 @@ export function findElements(
     request.region = input.region;
   }
 
-  const engine = new QueryEngine(snap);
-  const response = engine.find(request);
+  const response = spanSync('query', () => new QueryEngine(snap).find(request));
 
   // Get registry and state manager for EID lookup
   const stateManager = ctx.getStateManager(page_id);
   const registry = stateManager.getElementRegistry();
   const activeLayer = stateManager.getActiveLayer();
 
-  const matches: FindElementsMatch[] = response.matches.map((m) => {
-    // Check if this is a readable/structural (non-interactive) node
-    const isNonInteractive =
-      isReadableNode(m.node) || isStructuralNode(m.node) || isLiveRegionNode(m.node);
+  const matches: FindElementsMatch[] = spanSync('eids', () =>
+    response.matches.map((m) => {
+      // Check if this is a readable/structural (non-interactive) node
+      const isNonInteractive =
+        isReadableNode(m.node) || isStructuralNode(m.node) || isLiveRegionNode(m.node);
 
-    // Look up EID from registry (for interactive nodes)
-    const registryEid = registry.getEidBySnapshotAndBackendNodeId(
-      snap.snapshot_id,
-      m.node.backend_node_id
-    );
+      // Look up EID from registry (for interactive nodes)
+      const registryEid = registry.getEidBySnapshotAndBackendNodeId(
+        snap.snapshot_id,
+        m.node.backend_node_id
+      );
 
-    // Determine EID:
-    // - Interactive nodes: use registry EID
-    // - Non-interactive nodes with include_readable: compute rd-* ID on-demand
-    // - Non-interactive nodes without include_readable: use unknown-* fallback
-    let eid: string;
-    if (registryEid) {
-      eid = registryEid;
-    } else if (isNonInteractive && input.include_readable) {
-      // Compute on-demand semantic ID for readable content with rd- prefix
-      eid = `rd-${computeEid(m.node, activeLayer).substring(0, 10)}`;
-    } else {
-      eid = `unknown-${m.node.backend_node_id}`;
-    }
-
-    const match: FindElementsMatch = {
-      eid,
-      kind: m.node.kind,
-      label: m.node.label,
-      selector: m.node.find?.primary ?? '',
-      region: m.node.where.region,
-    };
-
-    // Include state if present (type-safe assignment via NodeState interface)
-    if (m.node.state) {
-      match.state = m.node.state;
-    }
-
-    // Include attributes if present (filter to common ones)
-    if (m.node.attributes) {
-      const attrs: Record<string, string> = {};
-      if (m.node.attributes.input_type) attrs.input_type = m.node.attributes.input_type;
-      if (m.node.attributes.placeholder) attrs.placeholder = m.node.attributes.placeholder;
-      if (m.node.attributes.value) attrs.value = m.node.attributes.value;
-      if (m.node.attributes.href) attrs.href = m.node.attributes.href;
-      if (m.node.attributes.alt) attrs.alt = m.node.attributes.alt;
-      if (m.node.attributes.src) attrs.src = m.node.attributes.src;
-      if (Object.keys(attrs).length > 0) {
-        match.attributes = attrs;
+      // Determine EID:
+      // - Interactive nodes: use registry EID
+      // - Non-interactive nodes with include_readable: compute rd-* ID on-demand
+      // - Non-interactive nodes without include_readable: use unknown-* fallback
+      let eid: string;
+      if (registryEid) {
+        eid = registryEid;
+      } else if (isNonInteractive && input.include_readable) {
+        // Compute on-demand semantic ID for readable content with rd- prefix
+        eid = `rd-${computeEid(m.node, activeLayer).substring(0, 10)}`;
+      } else {
+        eid = `unknown-${m.node.backend_node_id}`;
       }
-    }
 
-    return match;
-  });
+      const match: FindElementsMatch = {
+        eid,
+        kind: m.node.kind,
+        label: m.node.label,
+        selector: m.node.find?.primary ?? '',
+        region: m.node.where.region,
+      };
+
+      // Include state if present (type-safe assignment via NodeState interface)
+      if (m.node.state) {
+        match.state = m.node.state;
+      }
+
+      // Include attributes if present (filter to common ones)
+      if (m.node.attributes) {
+        const attrs: Record<string, string> = {};
+        if (m.node.attributes.input_type) attrs.input_type = m.node.attributes.input_type;
+        if (m.node.attributes.placeholder) attrs.placeholder = m.node.attributes.placeholder;
+        if (m.node.attributes.value) attrs.value = m.node.attributes.value;
+        if (m.node.attributes.href) attrs.href = m.node.attributes.href;
+        if (m.node.attributes.alt) attrs.alt = m.node.attributes.alt;
+        if (m.node.attributes.src) attrs.src = m.node.attributes.src;
+        if (Object.keys(attrs).length > 0) {
+          match.attributes = attrs;
+        }
+      }
+
+      return match;
+    })
+  );
 
   // Append synthetic nd-* controls from the active non-DOM surface.
   // These are always prepended so the agent sees the blocking surface first.
@@ -240,7 +242,9 @@ export function findElements(
     matches.unshift(...surfaceMatches);
   }
 
-  return buildFindElementsResponse(page_id, snap.snapshot_id, matches, snap.meta.truncated);
+  return spanSync('response', () =>
+    buildFindElementsResponse(page_id, snap.snapshot_id, matches, snap.meta.truncated)
+  );
 }
 
 /**
@@ -253,7 +257,7 @@ export function getNodeDetails(
   rawInput: unknown,
   ctx: ToolContext
 ): import('./tool-schemas.js').GetNodeDetailsOutput {
-  const input = GetNodeDetailsInputSchema.parse(rawInput);
+  const input = spanSync('input', () => GetNodeDetailsInputSchema.parse(rawInput));
 
   const handle = ctx.resolveExistingPage(input.page_id);
   const page_id = handle.page_id;
@@ -274,18 +278,21 @@ export function getNodeDetails(
     throw new Error(`No snapshot for page ${page_id} - capture a snapshot first`);
   }
 
-  // Look up element by EID from registry
-  const stateManager = ctx.getStateManager(page_id);
-  const elementRef = stateManager.getElementRegistry().getByEid(input.eid);
-  if (!elementRef) {
-    throw new Error(`Element with eid ${input.eid} not found in registry`);
-  }
+  const node = spanSync('lookup', () => {
+    // Look up element by EID from registry
+    const stateManager = ctx.getStateManager(page_id);
+    const elementRef = stateManager.getElementRegistry().getByEid(input.eid);
+    if (!elementRef) {
+      throw new Error(`Element with eid ${input.eid} not found in registry`);
+    }
 
-  // Find the node by backend_node_id
-  const node = snap.nodes.find((n) => n.backend_node_id === elementRef.ref.backend_node_id);
-  if (!node) {
-    throw new Error(`Element with eid ${input.eid} has stale reference`);
-  }
+    // Find the node by backend_node_id
+    const found = snap.nodes.find((n) => n.backend_node_id === elementRef.ref.backend_node_id);
+    if (!found) {
+      throw new Error(`Element with eid ${input.eid} has stale reference`);
+    }
+    return found;
+  });
 
   const details: NodeDetails = {
     eid: input.eid,
@@ -314,7 +321,9 @@ export function getNodeDetails(
     details.attributes = { ...node.attributes };
   }
 
-  return buildGetElementDetailsResponse(page_id, snap.snapshot_id, details);
+  return spanSync('response', () =>
+    buildGetElementDetailsResponse(page_id, snap.snapshot_id, details)
+  );
 }
 
 /**

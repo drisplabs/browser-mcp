@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bench: Long polling</title>
+  </head>
+  <body>
+    <main>
+      <h1>Live updates</h1>
+      <p>This page keeps one request open at all times, so the network never goes idle.</p>
+      <button type="button">Refresh feed</button>
+      <ul id="events"></ul>
+    </main>
+    <script>
+      // Classic long-poll loop. /api/poll holds the response for 30 s, longer
+      // than any stabilization timeout, then the page polls again at once.
+      //
+      // When the first poll starts matters to the server's network tracker:
+      //   longpoll.html        starts it 200 ms after DOMContentLoaded, inside
+      //                        the network-idle quiet window, so it is tracked
+      //                        and navigate waits out the idle timeout.
+      //   longpoll.html?early  starts it from this inline script, before
+      //                        DOMContentLoaded. navigate resets the tracker
+      //                        after DOMContentLoaded, so this request is not
+      //                        counted and the page looks idle.
+      async function poll() {
+        try {
+          const res = await fetch('/api/poll?hold=30000', { cache: 'no-store' });
+          const data = await res.json();
+          const li = document.createElement('li');
+          li.textContent = 'Event after ' + data.held + ' ms';
+          document.getElementById('events').appendChild(li);
+        } catch {
+          return; // Aborted by navigation.
+        }
+        poll();
+      }
+      if (location.search === '?early') {
+        poll();
+      } else {
+        document.addEventListener('DOMContentLoaded', () => setTimeout(poll, 200));
+      }
+    </script>
+  </body>
+</html>

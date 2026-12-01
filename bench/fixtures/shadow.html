@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bench: Open shadow roots</title>
+  </head>
+  <body>
+    <main>
+      <h1>Account settings</h1>
+      <settings-panel></settings-panel>
+    </main>
+    <script>
+      // Nested open shadow roots: settings-panel > toggle-row (x3).
+      class ToggleRow extends HTMLElement {
+        connectedCallback() {
+          const root = this.attachShadow({ mode: 'open' });
+          const label = this.getAttribute('label');
+          root.innerHTML =
+            '<div style="display:flex;gap:8px;padding:4px 0">' +
+            '<span>' +
+            label +
+            '</span>' +
+            '<button type="button" aria-pressed="false">Toggle ' +
+            label +
+            '</button>' +
+            '</div>';
+          const btn = root.querySelector('button');
+          btn.addEventListener('click', () => {
+            btn.setAttribute('aria-pressed', String(btn.getAttribute('aria-pressed') !== 'true'));
+          });
+        }
+      }
+      class SettingsPanel extends HTMLElement {
+        connectedCallback() {
+          const root = this.attachShadow({ mode: 'open' });
+          root.innerHTML =
+            '<section aria-label="Preferences">' +
+            '<h2>Preferences</h2>' +
+            '<label>Display name <input type="text" name="display" /></label>' +
+            '<toggle-row label="dark mode"></toggle-row>' +
+            '<toggle-row label="notifications"></toggle-row>' +
+            '<toggle-row label="beta features"></toggle-row>' +
+            '<button type="button" id="save">Save settings</button>' +
+            '<p role="status" id="saved"></p>' +
+            '</section>';
+          let saves = 0;
+          root.getElementById('save').addEventListener('click', () => {
+            saves++;
+            root.getElementById('saved').textContent = 'Saved ' + saves + ' time(s)';
+          });
+        }
+      }
+      customElements.define('toggle-row', ToggleRow);
+      customElements.define('settings-panel', SettingsPanel);
+    </script>
+  </body>
+</html>

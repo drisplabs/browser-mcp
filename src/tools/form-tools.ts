@@ -18,6 +18,7 @@ import {
   type FieldValueRequest,
 } from '../form/index.js';
 import { escapeXml } from '../lib/text-utils.js';
+import { span, spanSync } from '../lib/bench-trace.js';
 import type { ElementRegistry } from '../state/element-registry.js';
 import type { ReadableNode } from '../snapshot/snapshot.types.js';
 
@@ -410,7 +411,7 @@ export const _testExports = {
  * to provide accurate filled/has_value status.
  */
 export async function getFormUnderstanding(rawInput: unknown, ctx: ToolContext): Promise<string> {
-  const input = GetFormUnderstandingInputSchema.parse(rawInput);
+  const input = spanSync('input', () => GetFormUnderstandingInputSchema.parse(rawInput));
   const snapshotStore = ctx.getSnapshotStore();
 
   // Resolve page with CDP client for runtime value reading
@@ -423,8 +424,11 @@ export async function getFormUnderstanding(rawInput: unknown, ctx: ToolContext):
     return '<error>No snapshot available. Use snapshot first.</error>';
   }
 
-  const allForms = detectForms(snapshot);
-  resolveFormEids(allForms, ctx.getStateManager(pageId).getElementRegistry(), snapshot.nodes);
+  const allForms = spanSync('detect', () => {
+    const detected = detectForms(snapshot);
+    resolveFormEids(detected, ctx.getStateManager(pageId).getElementRegistry(), snapshot.nodes);
+    return detected;
+  });
 
   // Filter by form_id if specified
   const forms = input.form_id ? allForms.filter((f) => f.form_id === input.form_id) : allForms;
@@ -448,12 +452,14 @@ export async function getFormUnderstanding(rawInput: unknown, ctx: ToolContext):
       label: f.label,
     }));
 
-    const runtimeResult = await readRuntimeValues(handle.cdp, fieldRequests, {
-      maxFieldsToRead: 50,
-      concurrencyLimit: 8,
-      timeoutMs: 2000,
-      maskSensitive: true,
-    });
+    const runtimeResult = await span('runtime_values', () =>
+      readRuntimeValues(handle.cdp, fieldRequests, {
+        maxFieldsToRead: 50,
+        concurrencyLimit: 8,
+        timeoutMs: 2000,
+        maskSensitive: true,
+      })
+    );
 
     // Update field states with runtime values
     for (const form of forms) {
@@ -500,7 +506,9 @@ export async function getFormUnderstanding(rawInput: unknown, ctx: ToolContext):
     }
   }
 
-  return buildFormUnderstandingXml(pageId, forms, input.include_values, limitations);
+  return spanSync('response', () =>
+    buildFormUnderstandingXml(pageId, forms, input.include_values, limitations)
+  );
 }
 
 /**
@@ -510,7 +518,7 @@ export async function getFormUnderstanding(rawInput: unknown, ctx: ToolContext):
  * constraints, dependencies, and suggested next action.
  */
 export function getFieldContext(rawInput: unknown, ctx: ToolContext): string {
-  const input = GetFieldContextInputSchema.parse(rawInput);
+  const input = spanSync('input', () => GetFieldContextInputSchema.parse(rawInput));
   const snapshotStore = ctx.getSnapshotStore();
 
   // Resolve page
@@ -524,9 +532,11 @@ export function getFieldContext(rawInput: unknown, ctx: ToolContext): string {
   }
 
   // Find the field's form
-  const allForms = detectForms(snapshot);
-
-  resolveFormEids(allForms, ctx.getStateManager(pageId).getElementRegistry());
+  const allForms = spanSync('detect', () => {
+    const detected = detectForms(snapshot);
+    resolveFormEids(detected, ctx.getStateManager(pageId).getElementRegistry());
+    return detected;
+  });
 
   let targetField: FormField | undefined;
   let targetForm: FormRegion | undefined;
@@ -548,5 +558,7 @@ export function getFieldContext(rawInput: unknown, ctx: ToolContext): string {
   const tracker = ctx.getDependencyTracker();
   const dependencies = tracker.getDependenciesFor(pageId, input.eid);
 
-  return buildFieldContextXml(targetField, targetForm, dependencies);
+  const field = targetField;
+  const form = targetForm;
+  return spanSync('response', () => buildFieldContextXml(field, form, dependencies));
 }

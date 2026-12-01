@@ -14,6 +14,7 @@
 import type { CdpClient } from '../cdp/cdp-client.interface.js';
 import type { Protocol } from 'devtools-protocol';
 import { writeTempFile, computeBase64ByteSize } from '../lib/temp-file.js';
+import { span, spanSync } from '../lib/bench-trace.js';
 import type { ImageResult, FileResult } from '../tools/tool-result.types.js';
 
 /** Screenshots under this size are returned inline as base64 */
@@ -56,7 +57,9 @@ export async function captureScreenshot(
   };
 
   if (options.captureBeyondViewport) {
-    const metrics = await cdp.send('Page.getLayoutMetrics', undefined);
+    const metrics = await span('layout_metrics', () =>
+      cdp.send('Page.getLayoutMetrics', undefined)
+    );
     params.clip = {
       x: 0,
       y: 0,
@@ -69,9 +72,12 @@ export async function captureScreenshot(
     params.clip = options.clip;
   }
 
-  const response = await cdp.send('Page.captureScreenshot', params);
+  // Bench spans: `capture` is the CDP round trip, which includes Chrome's own
+  // rasterize + PNG/JPEG encode; `encode` is the server-side packaging of the
+  // base64 payload (size check, temp file for large images).
+  const response = await span('capture', () => cdp.send('Page.captureScreenshot', params));
   const base64Data = response.data;
-  const sizeBytes = computeBase64ByteSize(base64Data);
+  const sizeBytes = spanSync('encode', () => computeBase64ByteSize(base64Data));
 
   if (sizeBytes < INLINE_SIZE_THRESHOLD_BYTES) {
     return {
@@ -83,7 +89,7 @@ export async function captureScreenshot(
   }
 
   const extension = format === 'jpeg' ? 'jpg' : 'png';
-  const path = await writeTempFile(base64Data, extension);
+  const path = await span('encode', () => writeTempFile(base64Data, extension));
 
   return {
     type: 'file',

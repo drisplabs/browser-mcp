@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bench: Canvas</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: sans-serif;
+      }
+      h1 {
+        margin: 8px 16px;
+        font-size: 20px;
+        height: 32px;
+      }
+      /* Fixed position so drag/wheel viewport coordinates are stable: the
+         canvas spans x 16..616, y 48..448. */
+      canvas {
+        position: absolute;
+        left: 16px;
+        top: 48px;
+        border: 1px solid #333;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Whiteboard</h1>
+    <canvas id="board" width="600" height="400" aria-label="Whiteboard"></canvas>
+    <script>
+      // Plain 2D canvas (no library): drag draws a rectangle, wheel zooms.
+      const canvas = document.getElementById('board');
+      const ctx = canvas.getContext('2d');
+      const shapes = [
+        { x: 40, y: 40, w: 120, h: 80, color: '#e66' },
+        { x: 220, y: 120, w: 160, h: 100, color: '#6a6' },
+        { x: 420, y: 240, w: 120, h: 120, color: '#66e' },
+      ];
+      let zoom = 1;
+      let dragStart = null;
+      function draw(preview) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.setTransform(zoom, 0, 0, zoom, 0, 0);
+        for (const s of shapes) {
+          ctx.fillStyle = s.color;
+          ctx.fillRect(s.x, s.y, s.w, s.h);
+        }
+        if (preview) {
+          ctx.strokeStyle = '#000';
+          ctx.strokeRect(preview.x, preview.y, preview.w, preview.h);
+        }
+      }
+      function pos(e) {
+        const r = canvas.getBoundingClientRect();
+        return { x: (e.clientX - r.left) / zoom, y: (e.clientY - r.top) / zoom };
+      }
+      function rect(a, b) {
+        return {
+          x: Math.min(a.x, b.x),
+          y: Math.min(a.y, b.y),
+          w: Math.abs(b.x - a.x),
+          h: Math.abs(b.y - a.y),
+        };
+      }
+      canvas.addEventListener('mousedown', (e) => (dragStart = pos(e)));
+      canvas.addEventListener('mousemove', (e) => dragStart && draw(rect(dragStart, pos(e))));
+      window.addEventListener('mouseup', (e) => {
+        if (!dragStart) return;
+        // Keep the shape list bounded so repeated iterations do identical work.
+        shapes.length = 3;
+        shapes.push({ ...rect(dragStart, pos(e)), color: '#fc3' });
+        dragStart = null;
+        draw();
+      });
+      canvas.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          // Cycle 1x..2x so repeated wheels stay bounded.
+          zoom = zoom >= 2 ? 1 : zoom + 0.25;
+          draw();
+        },
+        { passive: false }
+      );
+      draw();
+    </script>
+  </body>
+</html>

@@ -7,6 +7,7 @@
 
 import type { ToolContext } from './tool-context.types.js';
 import type { ToolRegistrar } from '../server/tool-registrar.types.js';
+import { span } from '../lib/bench-trace.js';
 
 export type { ToolRegistrar } from '../server/tool-registrar.types.js';
 
@@ -81,10 +82,14 @@ export function registerAllTools(server: ToolRegistrar, resolveCtx: ContextResol
     toolName?: string
   ): (input: T) => Promise<R> {
     return async (input: T) => {
-      const ctx = await resolveCtx();
-      if (!SKIP_BROWSER_INIT.has(toolName ?? '')) {
-        await ctx.ensureBrowser();
-      }
+      // Bench span: context lookup plus lazy browser launch (cold start).
+      const ctx = await span('session', async () => {
+        const resolved = await resolveCtx();
+        if (!SKIP_BROWSER_INIT.has(toolName ?? '')) {
+          await resolved.ensureBrowser();
+        }
+        return resolved;
+      });
       return handler(input, ctx);
     };
   }

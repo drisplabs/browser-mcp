@@ -2,7 +2,10 @@
  * Screenshot Capture Service Tests
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { CdpClient } from '../../../src/cdp/cdp-client.interface.js';
 
 // Mock temp-file module (hoisted before imports)
@@ -16,6 +19,11 @@ import {
   getElementBoundingBox,
 } from '../../../src/screenshot/screenshot-capture.js';
 import { writeTempFile, computeBase64ByteSize } from '../../../src/lib/temp-file.js';
+import {
+  configureBenchTrace,
+  traceToolCall,
+  type BenchTraceRecord,
+} from '../../../src/lib/bench-trace.js';
 
 function createMockCdp(): CdpClient {
   return {
@@ -258,5 +266,35 @@ describe('getElementBoundingBox', () => {
     await getElementBoundingBox(cdp, 42);
 
     expect(cdp.send).toHaveBeenCalledWith('DOM.getBoxModel', { backendNodeId: 42 });
+  });
+});
+
+describe('captureScreenshot bench spans', () => {
+  let dir: string;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    dir = mkdtempSync(join(tmpdir(), 'shot-trace-'));
+  });
+
+  afterEach(() => {
+    configureBenchTrace(undefined);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('records capture and encode spans without changing the result', async () => {
+    const cdp = createMockCdp();
+    vi.mocked(cdp.send).mockResolvedValue({ data: 'iVBORw0KGgo=' });
+    vi.mocked(computeBase64ByteSize).mockReturnValue(8);
+
+    const untraced = await captureScreenshot(cdp);
+
+    const file = join(dir, 'trace.jsonl');
+    configureBenchTrace(file);
+    const traced = await traceToolCall('screenshot', () => captureScreenshot(cdp));
+
+    expect(traced).toEqual(untraced);
+    const rec = JSON.parse(readFileSync(file, 'utf8').trim()) as BenchTraceRecord;
+    expect(Object.keys(rec.spans).sort()).toEqual(['capture', 'encode']);
   });
 });
