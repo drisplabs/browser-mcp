@@ -74,7 +74,7 @@ Tools that take well under a millisecond (`find`, `get_element`, `get_field`, th
 
 ### Long-polling: current behaviour
 
-`navigate:simple->longpoll` starts the poll 200 ms after DOMContentLoaded. The network tracker sees it, the network never goes quiet, and `stabilize` runs to the 5 s `NAVIGATION_NETWORK_IDLE_TIMEOUT_MS`, so the call takes about 5.1 s. `navigate:simple->longpoll-early` (`longpoll.html?early`) starts the same poll from an inline script, before DOMContentLoaded. `navigateTo` resets the tracker after `goto` returns at DOMContentLoaded, so that request is never counted and the page is reported idle after the 500 ms quiet window. Both scenarios record today's behaviour, not a target. Each is capped at 3 iterations and no warmup to keep the run short (every call already starts from a fresh navigation).
+`navigate:simple->longpoll` starts the poll 200 ms after DOMContentLoaded. The network tracker counts it as an action request with no response headers yet, so the page never settles and `stabilize` runs to the 5 s navigation budget (about 5.0 s). `navigate:simple->longpoll-early` (`longpoll.html?early`) starts the same poll from an inline script, before DOMContentLoaded. The tracker is reset before the navigation, so the request is counted, but under the navigation policy a request that started before DOMContentLoaded and is still open 1.5 s after it stops counting, so the call takes about 1.6 s. Both scenarios record today's behaviour, not a target. Each is capped at 3 iterations and no warmup to keep the run short (every call already starts from a fresh navigation).
 
 ## Baseline and regressions
 
