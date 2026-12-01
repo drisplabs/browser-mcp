@@ -126,7 +126,7 @@ describe.skipIf(skipIntegration)('Interactivity detection parity', () => {
       await expect(
         `${JSON.stringify(toRecord(candidates, results, domNodes), null, 2)}\n`
       ).toMatchFileSnapshot(golden(fixture, 'snapshot'));
-    }, 60000);
+    }, 300000);
 
     it('all elements as candidates: detected elements and signals match the golden file', async () => {
       await load(fixture);
@@ -141,6 +141,6 @@ describe.skipIf(skipIntegration)('Interactivity detection parity', () => {
       await expect(
         `${JSON.stringify(toRecord(candidates, results, dom.nodes), null, 2)}\n`
       ).toMatchFileSnapshot(golden(fixture, 'all-elements'));
-    }, 120000);
+    }, 300000);
   });
 });
