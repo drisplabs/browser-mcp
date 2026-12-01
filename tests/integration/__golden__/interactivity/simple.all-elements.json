@@ -1,0 +1,53 @@
+{
+  "candidates": 30,
+  "detected": {
+    "#document[-1]>html[1]>body[1]>footer[2]>a[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>footer[2]>a[1]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>header[0]>nav[0]>a[0]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>header[0]>nav[0]>a[1]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>header[0]>nav[0]>a[2]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>header[0]>nav[0]>a[3]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>header[0]>nav[0]>a[4]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>header[0]>nav[0]>a[5]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    }
+  }
+}

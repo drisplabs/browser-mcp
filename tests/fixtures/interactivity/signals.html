@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Interactivity signals</title>
+    <style>
+      .pointer {
+        cursor: pointer;
+      }
+      .hidden-pointer {
+        cursor: pointer;
+        display: none;
+      }
+      .card {
+        padding: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Interactivity signals</h1>
+      <section id="style">
+        <div class="pointer">Pointer div</div>
+        <span class="pointer">Pointer span</span>
+        <div class="hidden-pointer">Hidden pointer div</div>
+        <div style="cursor: default">Default cursor div</div>
+        <p class="pointer"><span>Text inside a pointer paragraph</span></p>
+      </section>
+      <section id="tabindex">
+        <div tabindex="0">Tabindex zero</div>
+        <div tabindex="3">Tabindex three</div>
+        <div tabindex="-1">Tabindex minus one</div>
+        <div tabindex="nope">Tabindex garbage</div>
+        <div tabindex="0" class="pointer">Tabindex and pointer</div>
+      </section>
+      <section id="self">
+        <div id="self-click">Self click listener</div>
+        <div id="self-mousedown">Self mousedown listener</div>
+        <div id="self-pointerdown">Self pointerdown listener</div>
+        <div id="self-keydown">Self keydown listener only</div>
+        <div onclick="void 0">Inline onclick</div>
+      </section>
+      <section id="delegated">
+        <ul id="delegate-1">
+          <li>Delegated one level A</li>
+          <li>Delegated one level B</li>
+          <li><span>Delegated two levels</span></li>
+        </ul>
+        <div id="delegate-deep">
+          <div>
+            <div>
+              <div>
+                <div>
+                  <div><span>Delegated six levels up</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div>
+              <div><span>Delegated four levels up</span></div>
+            </div>
+          </div>
+        </div>
+        <div id="delegate-mixed">
+          <div class="mid">
+            <p>Mixed sibling one</p>
+            <p>Mixed sibling two</p>
+            <p id="mixed-self">Mixed sibling with own listener</p>
+          </div>
+        </div>
+      </section>
+      <section id="layout-edge">
+        <div class="pointer" style="display: contents"><span>Inside display contents</span></div>
+        <div class="pointer" style="visibility: hidden">Visibility hidden pointer</div>
+        <div class="pointer">
+          Inherited <em>pointer</em> <b style="cursor: text">text cursor</b>
+        </div>
+        <details class="pointer">
+          <summary>Closed details summary</summary>
+          <div>Closed details body</div>
+        </details>
+        <select class="pointer">
+          <option>Option one</option>
+          <option>Option two</option>
+        </select>
+        <div style="cursor: url(x.png), pointer">Url cursor fallback</div>
+        <svg width="20" height="20" class="pointer"><rect width="10" height="10" /></svg>
+        <template><div class="pointer">Template content</div></template>
+        <iframe
+          srcdoc="<div style='cursor:pointer'>Frame pointer</div><div onclick='0'>Frame click</div>"
+        ></iframe>
+      </section>
+      <section id="cards"></section>
+      <div id="host"></div>
+      <div id="pointer-host" class="pointer"></div>
+    </main>
+    <script>
+      const on = (id, type) => document.getElementById(id).addEventListener(type, () => {});
+      on('self-click', 'click');
+      on('self-mousedown', 'mousedown');
+      on('self-pointerdown', 'pointerdown');
+      on('self-keydown', 'keydown');
+      on('delegate-1', 'click');
+      on('delegate-deep', 'click');
+      on('delegate-mixed', 'click');
+      on('mixed-self', 'click');
+
+      // A grid of cards: delegated mousedown on the container, every third card a pointer.
+      const cards = document.getElementById('cards');
+      cards.addEventListener('mousedown', () => {});
+      for (let i = 1; i <= 120; i++) {
+        const card = document.createElement('div');
+        card.className = i % 3 === 0 ? 'card pointer' : 'card';
+        card.innerHTML = '<div><span>Card ' + i + '</span></div>';
+        cards.appendChild(card);
+      }
+
+      // Open shadow root with its own listeners.
+      const root = document.getElementById('host').attachShadow({ mode: 'open' });
+      root.innerHTML =
+        '<div id="shadow-click">Shadow click</div>' +
+        '<div style="cursor: pointer">Shadow pointer</div>';
+      root.getElementById('shadow-click').addEventListener('click', () => {});
+
+      // Text directly inside a shadow root (no parent element) under a pointer host.
+      const pointerRoot = document.getElementById('pointer-host').attachShadow({ mode: 'open' });
+      pointerRoot.appendChild(document.createTextNode('Bare shadow text'));
+      pointerRoot.appendChild(document.createElement('span')).textContent = 'Shadow span text';
+    </script>
+  </body>
+</html>

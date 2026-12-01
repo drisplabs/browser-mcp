@@ -1,0 +1,23 @@
+{
+  "candidates": 21,
+  "detected": {
+    "#document[-1]>html[1]>body[1]>div#dialog[2]>button#close[3]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "self"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>a[3]": {
+      "has_click_listener": false,
+      "has_cursor_pointer": true,
+      "has_tabindex": false,
+      "listener_source": "none"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>button#open[2]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "self"
+    }
+  }
+}
