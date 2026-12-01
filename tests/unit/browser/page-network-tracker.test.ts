@@ -303,13 +303,44 @@ describe('PageNetworkTracker', () => {
       await vi.advanceTimersByTimeAsync(BODY_STALL_MS);
       expect(tracker.getInflightCount()).toBe(0);
 
-      const activity = tracker.getActivitySeq();
+      const mark = tracker.getActivityMark();
       emitData('r2');
       expect(tracker.getInflightCount()).toBe(1);
-      expect(tracker.getActivitySeq()).not.toBe(activity);
+      expect(tracker.hasActivitySince(mark)).toBe(true);
 
       page.emitRequestFinished(req);
       expect(tracker.getInflightCount()).toBe(0);
+    });
+
+    it('does not count data on a request the filter excludes as activity', async () => {
+      // e.g. an EventSource from page load that sends every 200 ms
+      const emitData = withCdpClient();
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      const stream = emitRequestWithId('sse', 'eventsource');
+      emitResponse(stream);
+      await vi.advanceTimersByTimeAsync(BODY_STALL_MS);
+      const since = tracker.getRequestSeq(); // action window opens
+
+      const mark = tracker.getActivityMark();
+      emitData('sse');
+      expect(tracker.hasActivitySince(mark, { sinceSeq: since })).toBe(false);
+      expect(tracker.getInflightCount({ sinceSeq: since })).toBe(0);
+      expect(tracker.hasActivitySince(mark)).toBe(true); // unfiltered: it is activity
+    });
+
+    it('ignoreStreamsUpToSeq drops only stream types', () => {
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      page.emitRequest({ resourceType: 'eventsource' });
+      page.emitRequest({ resourceType: 'media' });
+      page.emitRequest({ resourceType: 'fetch' }); // e.g. the first data request
+      const upTo = tracker.getRequestSeq();
+      page.emitRequest({ resourceType: 'eventsource' }); // opened later: still counts
+
+      expect(tracker.getInflightCount({ ignoreStreamsUpToSeq: upTo })).toBe(2);
     });
 
     it('settles xhr, eventsource and media on stall too', async () => {

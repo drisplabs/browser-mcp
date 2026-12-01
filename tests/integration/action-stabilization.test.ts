@@ -10,8 +10,11 @@
  * - a fetch-then-render that finishes after the old 500 ms quiet window;
  * - a typeahead whose request is debounced by 300 ms after the last keystroke;
  * - a streamed response body that renders only after its last chunk;
- * - a long poll opened before DOMContentLoaded, which must not hold navigate
- *   for the whole navigation budget.
+ * - an EventSource opened before DOMContentLoaded that streams forever: it
+ *   must not hold navigate for the whole budget, and its messages must not
+ *   restart the settle wait of later actions;
+ * - an SPA's first data fetch, started before DOMContentLoaded and answered
+ *   2 s after it, which navigate must wait for.
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
@@ -76,14 +79,49 @@ const ACTIONS_PAGE = `<!doctype html>
   </script>
 </body></html>`;
 
-const LONG_POLL_PAGE = `<!doctype html>
-<html><head><title>Long poll</title>
-  <script>fetch('/hang').catch(() => {});</script>
+// EventSource opened before DOMContentLoaded; the server sends a message
+// every 105 ms (just over the 100 ms body-stall window, so the
+// stream stalls and resumes continuously) and never closes it. The button does nothing network-related.
+const SSE_PAGE = `<!doctype html>
+<html><head><title>Live feed</title>
+  <script>window.feed = new EventSource('/sse');</script>
 </head>
-<body><main><h1>Live feed</h1><p id="ready">Feed ready</p></main></body></html>`;
+<body><main>
+  <h1>Live feed</h1>
+  <button id="add" type="button">Add filter</button>
+  <ul id="filters"></ul>
+  <script>
+    let filters = 0;
+    document.getElementById('add').addEventListener('click', () => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.textContent = 'Remove filter ' + ++filters;
+      li.appendChild(btn);
+      document.getElementById('filters').appendChild(li);
+    });
+  </script>
+</main></body></html>`;
+
+// An SPA whose first data request starts before DOMContentLoaded and is
+// answered 2 s after it; the page shows a spinner until then.
+const DASHBOARD_PAGE = `<!doctype html>
+<html><head><title>Dashboard</title>
+  <script>
+    window.data = fetch('/api?ms=2000&nostore=1').then((r) => r.json());
+  </script>
+</head>
+<body><main id="app"><p>Loading…</p></main>
+  <script>
+    window.data.then(() => {
+      document.getElementById('app').innerHTML =
+        '<h1>Dashboard</h1><button type="button">Revenue report</button>';
+    });
+  </script>
+</body></html>`;
 
 const STREAM_CHUNKS = 8;
 const STREAM_GAP_MS = 60;
+const SSE_INTERVAL_MS = 105;
 
 const skipIntegration = process.env.CI === 'true' && process.env.RUN_INTEGRATION !== 'true';
 
@@ -97,7 +135,7 @@ describe.skipIf(skipIntegration)('Action stabilization (Integration)', () => {
   let server: Server;
   let baseUrl: string;
   let ctx: SessionController;
-  const hanging: ServerResponse[] = [];
+  const open: ServerResponse[] = [];
 
   beforeAll(async () => {
     server = createServer((req, res) => {
@@ -125,12 +163,20 @@ describe.skipIf(skipIntegration)('Action stabilization (Integration)', () => {
         }, STREAM_GAP_MS);
         return;
       }
-      if (url.pathname === '/hang') {
-        hanging.push(res); // never answered
+      if (url.pathname === '/sse') {
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
+        let n = 0;
+        const timer = setInterval(() => res.write(`data: tick ${++n}\n\n`), SSE_INTERVAL_MS);
+        res.on('close', () => clearInterval(timer));
+        open.push(res); // never ended
         return;
       }
+      const pages: Record<string, string> = {
+        '/sse.html': SSE_PAGE,
+        '/dashboard.html': DASHBOARD_PAGE,
+      };
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-      res.end(url.pathname === '/longpoll.html' ? LONG_POLL_PAGE : ACTIONS_PAGE);
+      res.end(pages[url.pathname] ?? ACTIONS_PAGE);
     });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const addr = server.address();
@@ -146,7 +192,7 @@ describe.skipIf(skipIntegration)('Action stabilization (Integration)', () => {
 
   afterAll(async () => {
     await ctx?.close();
-    for (const res of hanging) res.destroy();
+    for (const res of open) res.destroy();
     server?.closeAllConnections();
     await new Promise<void>((resolve) => server?.close(() => resolve()));
   });
@@ -188,9 +234,32 @@ describe.skipIf(skipIntegration)('Action stabilization (Integration)', () => {
     expect(result).toContain('Suggestion for ada');
   }, 20000);
 
-  it('navigate: a long poll opened before DOMContentLoaded does not hold it for 5 s', async () => {
-    const { result, ms } = await timed(() => navigate({ url: `${baseUrl}/longpoll.html` }, ctx));
-    expect(result).toContain('title="Long poll"');
+  it('navigate: an EventSource opened before DOMContentLoaded does not hold it for 5 s', async () => {
+    const { result, ms } = await timed(() => navigate({ url: `${baseUrl}/sse.html` }, ctx));
+    expect(result).toContain('title="Live feed"');
+    // Dropped 1.5 s after DOMContentLoaded, even though it keeps sending data.
     expect(ms).toBeLessThan(3000);
+  }, 20000);
+
+  it('click: messages on a page-load EventSource do not restart the settle wait', async () => {
+    await navigate({ url: `${baseUrl}/sse.html` }, ctx);
+    const eid = firstEid(findElements({ kind: 'button', label: 'Add filter' }, ctx));
+    // The stream sends every 105 ms. When its stall/resume counted as
+    // activity, most clicks ran to the 3 s action budget (a click whose first
+    // DOM wait happened to see no resume could still return early), so take
+    // the slowest of three.
+    const times: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      const { result, ms } = await timed(() => click({ eid }, ctx));
+      expect(result).toContain(`Remove filter ${i + 1}`);
+      times.push(ms);
+    }
+    expect(Math.max(...times)).toBeLessThan(1000);
+  }, 30000);
+
+  it('navigate: waits for a pre-DOMContentLoaded data fetch answered 2 s later', async () => {
+    const { result, ms } = await timed(() => navigate({ url: `${baseUrl}/dashboard.html` }, ctx));
+    expect(result).toContain('Revenue report');
+    expect(ms).toBeGreaterThanOrEqual(1900);
   }, 20000);
 });

@@ -208,9 +208,9 @@ describe('stabilizePage policies', () => {
     expect(windows).toEqual([100]);
   });
 
-  it('ignoreOlder: requests up to seq stop counting at atMs', async () => {
+  it('ignoreOlder: streams up to seq stop counting at atMs', async () => {
     const since = beginStabilizationWindow(page as unknown as Page);
-    page.emitRequest({ resourceType: 'fetch' }); // long poll opened during page load
+    page.emitRequest({ resourceType: 'eventsource' }); // stream opened during page load
     const readySeq = beginStabilizationWindow(page as unknown as Page);
 
     const start = Date.now();
@@ -231,6 +231,20 @@ describe('stabilizePage policies', () => {
     const since = beginStabilizationWindow(page as unknown as Page);
     const readySeq = beginStabilizationWindow(page as unknown as Page);
     page.emitRequest({ resourceType: 'script' }); // after DCL, never finishes
+
+    const result = await stabilizePage(
+      page as unknown as Page,
+      { timeoutMs: 300, quietWindowMs: 10, domTimeoutMs: 100 },
+      { sinceSeq: since, ignoreOlder: { seq: readySeq, atMs: Date.now() + 50 } }
+    );
+
+    expect(result.warning).toMatch(/Network did not reach idle/);
+  });
+
+  it('ignoreOlder: a pre-ready fetch keeps counting (first data request of an SPA)', async () => {
+    const since = beginStabilizationWindow(page as unknown as Page);
+    page.emitRequest({ resourceType: 'fetch' }); // e.g. /api/data, answers after 2 s
+    const readySeq = beginStabilizationWindow(page as unknown as Page);
 
     const result = await stabilizePage(
       page as unknown as Page,

@@ -45,14 +45,49 @@ export const BODY_STALL_MS = 100;
  */
 export const STALE_REQUEST_MS = 10_000;
 
+/**
+ * Resource types that may stay open indefinitely by design: media elements
+ * buffering a file, EventSource streams. {@link RequestFilter} can drop
+ * long-lived ones of these; everything else (fetch, XHR, scripts, documents)
+ * always counts until it finishes.
+ */
+export const STREAM_RESOURCE_TYPES: ReadonlySet<string> = new Set(['media', 'eventsource']);
+
 interface TrackedRequest {
   seq: number;
+  type: string;
   startedAt: number;
   /** Headers are in and this type settles once its body stalls. */
   awaitingBody: boolean;
   /** Body stalled: not counted as in flight unless more data arrives. */
   stalled: boolean;
   stallTimer: NodeJS.Timeout | null;
+  /** {@link PageNetworkTracker.resumeSeq} when this body last resumed after a stall. */
+  lastResume: number;
+}
+
+/** Which requests a wait or count is about. */
+export interface RequestFilter {
+  /**
+   * Only requests started after `getRequestSeq()` returned this value.
+   * Default: every tracked request.
+   */
+  sinceSeq?: number;
+  /**
+   * Drop stream requests ({@link STREAM_RESOURCE_TYPES}) with a sequence
+   * number up to this one. Used by navigations for long-lived streams opened
+   * during page load.
+   */
+  ignoreStreamsUpToSeq?: number;
+}
+
+/** Options for {@link PageNetworkTracker.waitForQuiet}. */
+export type WaitForQuietOptions = RequestFilter;
+
+/** A point in time to compare network activity against ({@link PageNetworkTracker.getActivityMark}). */
+export interface ActivityMark {
+  requestSeq: number;
+  resumeSeq: number;
 }
 
 interface QuietWaiter {
@@ -60,16 +95,7 @@ interface QuietWaiter {
   timeoutId: NodeJS.Timeout;
   quietTimer: NodeJS.Timeout | null;
   quietWindowMs: number;
-  sinceSeq: number;
-}
-
-/** Options for {@link PageNetworkTracker.waitForQuiet}. */
-export interface WaitForQuietOptions {
-  /**
-   * Only wait for requests started after `getRequestSeq()` returned this value.
-   * Default: wait for every tracked request.
-   */
-  sinceSeq?: number;
+  filter: RequestFilter;
 }
 
 /** Minimal CDP session surface used for `Network.dataReceived`. */
@@ -115,8 +141,8 @@ export class PageNetworkTracker {
   private byId = new Map<string, HTTPRequest>();
   /** Sequence number of the most recently started request. */
   private requestSeq = 0;
-  /** Bumped when a request starts or a stalled body receives data again. */
-  private activitySeq = 0;
+  /** Bumped when a stalled body receives data again. */
+  private resumeSeq = 0;
 
   private waiters: QuietWaiter[] = [];
 
@@ -134,7 +160,8 @@ export class PageNetworkTracker {
     if (!tracked?.awaitingBody) return;
     if (tracked.stalled) {
       tracked.stalled = false;
-      this.activitySeq++;
+      this.resumeSeq++;
+      tracked.lastResume = this.resumeSeq;
       this.reevaluateWaiters();
     }
     this.armStallTimer(req, tracked);
@@ -157,7 +184,12 @@ export class PageNetworkTracker {
     this.clearInflight();
 
     this.createAndAttachHandlers(page);
+    this.attachCdp(page);
+  }
 
+  /** (Re)subscribe to `Network.dataReceived` on the page's current CDP session. */
+  private attachCdp(page: Page): void {
+    this.cdp?.off('Network.dataReceived', this.onDataReceived);
     this.cdp = getPageCdpSession(page);
     this.cdp?.on('Network.dataReceived', this.onDataReceived);
   }
@@ -204,6 +236,8 @@ export class PageNetworkTracker {
     if (this.page) {
       this.removeHandlers(this.page);
       this.createAndAttachHandlers(this.page);
+      // A prerender activation swaps the page's CDP session; follow it.
+      this.attachCdp(this.page);
     }
 
     this.reevaluateWaiters();
@@ -226,7 +260,7 @@ export class PageNetworkTracker {
       const waiter: QuietWaiter = {
         resolve,
         quietWindowMs,
-        sinceSeq: options.sinceSeq ?? Number.NEGATIVE_INFINITY,
+        filter: { ...options },
         quietTimer: null,
         timeoutId: setTimeout(() => {
           this.removeWaiter(waiter);
@@ -237,7 +271,7 @@ export class PageNetworkTracker {
       this.waiters.push(waiter);
 
       // If already idle, start the quiet timer immediately
-      if (this.getInflightCount(waiter.sinceSeq) === 0) {
+      if (this.getInflightCount(waiter.filter) === 0) {
         this.startQuietTimer(waiter);
       }
     });
@@ -246,14 +280,35 @@ export class PageNetworkTracker {
   /**
    * Get the number of inflight requests (stalled bodies excluded).
    *
-   * @param sinceSeq - Only count requests started after this sequence number
+   * @param filter - Which requests count; a number is shorthand for `{ sinceSeq }`
    */
-  getInflightCount(sinceSeq: number = Number.NEGATIVE_INFINITY): number {
+  getInflightCount(filter: number | RequestFilter = {}): number {
+    const f = typeof filter === 'number' ? { sinceSeq: filter } : filter;
     let count = 0;
     for (const tracked of this.inflight.values()) {
-      if (tracked.seq > sinceSeq && !tracked.stalled) count++;
+      if (!tracked.stalled && matches(tracked, f)) count++;
     }
     return count;
+  }
+
+  /** Take a mark to pass to {@link hasActivitySince} later. */
+  getActivityMark(): ActivityMark {
+    return { requestSeq: this.requestSeq, resumeSeq: this.resumeSeq };
+  }
+
+  /**
+   * Whether there was network activity the filter cares about since `mark`:
+   * a request started, or a stalled response body of a matching request
+   * received data again. Data on requests the filter excludes (a stream from
+   * page load, a pre-action long poll) is not activity.
+   */
+  hasActivitySince(mark: ActivityMark, filter: RequestFilter = {}): boolean {
+    if (this.requestSeq !== mark.requestSeq) return true;
+    if (this.resumeSeq === mark.resumeSeq) return false;
+    for (const tracked of this.inflight.values()) {
+      if (tracked.lastResume > mark.resumeSeq && matches(tracked, filter)) return true;
+    }
+    return false;
   }
 
   /**
@@ -264,15 +319,6 @@ export class PageNetworkTracker {
    */
   getRequestSeq(): number {
     return this.requestSeq;
-  }
-
-  /**
-   * Changes whenever a request starts or a stalled response body receives
-   * data again. Comparing two readings tells whether there was network
-   * activity in between.
-   */
-  getActivitySeq(): number {
-    return this.activitySeq;
   }
 
   /**
@@ -345,7 +391,7 @@ export class PageNetworkTracker {
   /** Start or cancel each waiter's quiet timer to match the inflight set. */
   private reevaluateWaiters(): void {
     for (const waiter of this.waiters) {
-      if (this.getInflightCount(waiter.sinceSeq) === 0) {
+      if (this.getInflightCount(waiter.filter) === 0) {
         if (!waiter.quietTimer) this.startQuietTimer(waiter);
       } else if (waiter.quietTimer) {
         clearTimeout(waiter.quietTimer);
@@ -370,17 +416,19 @@ export class PageNetworkTracker {
 
     this.onRequest = (req: HTTPRequest) => {
       if (this.currentGeneration !== gen) return;
-      if (req.resourceType() === 'websocket') return;
+      const type = req.resourceType();
+      if (type === 'websocket') return;
       const now = Date.now();
       this.pruneStale(now);
       this.requestSeq++;
-      this.activitySeq++;
       this.inflight.set(req, {
         seq: this.requestSeq,
+        type,
         startedAt: now,
         awaitingBody: false,
         stalled: false,
         stallTimer: null,
+        lastResume: 0,
       });
       const id = requestId(req);
       if (id !== undefined) this.byId.set(id, req);
@@ -433,6 +481,18 @@ export class PageNetworkTracker {
 }
 
 /** The CDP requestId of a request (`HTTPRequest.id`), if available. */
+function matches(tracked: TrackedRequest, filter: RequestFilter): boolean {
+  if (filter.sinceSeq !== undefined && tracked.seq <= filter.sinceSeq) return false;
+  if (
+    filter.ignoreStreamsUpToSeq !== undefined &&
+    tracked.seq <= filter.ignoreStreamsUpToSeq &&
+    STREAM_RESOURCE_TYPES.has(tracked.type)
+  ) {
+    return false;
+  }
+  return true;
+}
+
 function requestId(req: HTTPRequest): string | undefined {
   const id = (req as { id?: unknown }).id;
   return typeof id === 'string' ? id : undefined;

@@ -11,7 +11,11 @@
  */
 
 import type { Page } from 'puppeteer-core';
-import { getOrCreateTracker, type PageNetworkTracker } from './page-network-tracker.js';
+import {
+  getOrCreateTracker,
+  type PageNetworkTracker,
+  type RequestFilter,
+} from './page-network-tracker.js';
 import { stabilizeDom, type StabilizationResult } from '../delta/dom-stabilizer.js';
 import { span } from '../lib/bench-trace.js';
 
@@ -48,10 +52,12 @@ export interface StabilizationPolicy {
   /** Cap on a single DOM-quiet wait (ms), for pages that never stop mutating. */
   domTimeoutMs: number;
   /**
-   * Navigations only: requests that started before the navigation resolved
-   * (domcontentloaded) and are still open this long after it stop counting
-   * (ms). Long polls and media opened during page load would otherwise hold
-   * the navigation for its whole budget.
+   * Navigations only: stream requests (media, EventSource) that started before
+   * the navigation resolved (domcontentloaded) and are still open this long
+   * after it stop counting (ms). Such streams can stay open forever and would
+   * otherwise hold the navigation for its whole budget. Fetch, XHR, scripts
+   * and other requests keep counting until the budget: a page's first data
+   * request may legitimately take seconds.
    */
   preReadyRequestGraceMs?: number;
 }
@@ -91,9 +97,9 @@ export interface StabilizePageOptions {
   /** From {@link beginStabilizationWindow}; default: every tracked request counts. */
   sinceSeq?: number;
   /**
-   * Requests with a sequence number up to `seq` stop counting at `atMs`
-   * (epoch ms). Set by {@link navigateAndStabilize} from
-   * `preReadyRequestGraceMs`.
+   * Stream requests (media, EventSource) with a sequence number up to `seq`
+   * stop counting at `atMs` (epoch ms), both as in flight and as activity.
+   * Set by {@link navigateAndStabilize} from `preReadyRequestGraceMs`.
    */
   ignoreOlder?: { seq: number; atMs: number };
 }
@@ -144,7 +150,7 @@ export async function stabilizePage(
   options: StabilizePageOptions = {}
 ): Promise<StabilizationResult> {
   const tracker = ensureTracker(page);
-  const baseSinceSeq = options.sinceSeq ?? Number.NEGATIVE_INFINITY;
+  const baseSinceSeq = options.sinceSeq;
   const ignoreOlder = options.ignoreOlder;
   const start = Date.now();
   const deadline = start + policy.timeoutMs;
@@ -152,10 +158,11 @@ export async function stabilizePage(
   let navigated = false;
   let firstRound = true;
 
-  const sinceSeq = (): number =>
-    ignoreOlder && Date.now() >= ignoreOlder.atMs
-      ? Math.max(baseSinceSeq, ignoreOlder.seq)
-      : baseSinceSeq;
+  const filter = (): RequestFilter => ({
+    sinceSeq: baseSinceSeq,
+    ignoreStreamsUpToSeq:
+      ignoreOlder && Date.now() >= ignoreOlder.atMs ? ignoreOlder.seq : undefined,
+  });
 
   const finish = (status: StabilizationResult['status'], warning?: string): StabilizationResult => {
     const navWarning = navigated ? 'Navigation detected during stabilization' : undefined;
@@ -169,7 +176,7 @@ export async function stabilizePage(
   };
 
   for (;;) {
-    const activityBefore = tracker.getActivitySeq();
+    const activityMark = tracker.getActivityMark();
     const quietWindowMs = firstRound
       ? (policy.initialQuietWindowMs ?? policy.quietWindowMs)
       : policy.quietWindowMs;
@@ -184,8 +191,8 @@ export async function stabilizePage(
     // page.evaluate failed: the document is being replaced by a navigation.
     if (dom.status === 'error') navigated = true;
 
-    const networkActivity = tracker.getActivitySeq() !== activityBefore;
-    const pending = tracker.getInflightCount(sinceSeq());
+    const networkActivity = tracker.hasActivitySince(activityMark, filter());
+    const pending = tracker.getInflightCount(filter());
 
     if (dom.status === 'stable' && pending === 0 && !networkActivity) {
       return finish('stable');
@@ -205,12 +212,12 @@ export async function stabilizePage(
     const networkQuietMs = dom.status === 'error' ? policy.quietWindowMs : 0;
     let idle = false;
     for (;;) {
-      // Until pre-ready requests stop counting, wait only up to that point,
+      // Until pre-ready streams stop counting, wait only up to that point,
       // then re-check without them.
       const untilIgnore =
         ignoreOlder && Date.now() < ignoreOlder.atMs ? ignoreOlder.atMs - Date.now() : Infinity;
       const waitMs = Math.max(1, Math.min(left, untilIgnore));
-      idle = await tracker.waitForQuiet(waitMs, networkQuietMs, { sinceSeq: sinceSeq() });
+      idle = await tracker.waitForQuiet(waitMs, networkQuietMs, filter());
       left = deadline - Date.now();
       if (idle || left <= 0 || untilIgnore === Infinity) break;
     }
@@ -236,9 +243,10 @@ export async function stabilizePage(
  *
  * The tracker is reset *before* the navigation so requests left over from the
  * old document are dropped while every request of the new document, including
- * the ones that start before `domcontentloaded`, is tracked. Requests that
- * started before the navigation resolved and are still open
- * `preReadyRequestGraceMs` later (long polls, media) stop counting.
+ * the ones that start before `domcontentloaded`, is tracked. Stream requests
+ * (media, EventSource) that started before the navigation resolved and are
+ * still open `preReadyRequestGraceMs` later stop counting; everything else,
+ * including a long poll made with fetch, counts until the budget.
  *
  * @param page - Puppeteer Page instance
  * @param navigate - Performs the navigation. Resolve it at `domcontentloaded`;
