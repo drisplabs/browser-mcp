@@ -46,6 +46,7 @@ import {
 } from '../non-dom/surface-store.js';
 import { renderNonDomSurface } from '../non-dom/surface-xml.js';
 import { stabilizeAfterAction, beginActionWindow } from './action-stabilization.js';
+import { INPUT_STABILIZATION_POLICY } from '../browser/page-stabilization.js';
 import { captureNavigationState } from './navigation-detection.js';
 import { ATTACHMENT_SIGNIFICANCE_THRESHOLD } from '../observation/observation.types.js';
 import { validateFilePaths, FileValidationError } from '../non-dom/file-path-validator.js';
@@ -84,8 +85,19 @@ async function handleNonDomClick(
     );
   }
 
+  // Requests started from here on count as caused by resolving the surface
+  const actionWindow = beginActionWindow(handle.page);
+
   if (surface.kind === 'permission') {
-    return handlePermissionResolution(eid, surface, handle, pageId, ctx, captureSnapshot);
+    return handlePermissionResolution(
+      eid,
+      surface,
+      handle,
+      pageId,
+      ctx,
+      captureSnapshot,
+      actionWindow
+    );
   }
 
   const dialogManager = getOrCreateDialogManager(handle.page);
@@ -98,17 +110,17 @@ async function handleNonDomClick(
     const promptText = promptInput?.value ?? undefined;
     await dialogManager.resolveDialog('accept', promptText);
     clearSurface(handle.page);
-    return afterNonDomResolution(handle, pageId, ctx, captureSnapshot);
+    return afterNonDomResolution(handle, pageId, ctx, captureSnapshot, actionWindow);
   }
 
   if (eid === 'nd-dialog-dismiss') {
     await dialogManager.resolveDialog('dismiss');
     clearSurface(handle.page);
-    return afterNonDomResolution(handle, pageId, ctx, captureSnapshot);
+    return afterNonDomResolution(handle, pageId, ctx, captureSnapshot, actionWindow);
   }
 
   if (eid === 'nd-picker-choose') {
-    return handlePickerChoose(surface, handle, pageId, ctx, captureSnapshot);
+    return handlePickerChoose(surface, handle, pageId, ctx, captureSnapshot, actionWindow);
   }
 
   if (eid === 'nd-picker-cancel') {
@@ -142,9 +154,10 @@ async function afterNonDomResolution(
   handle: PageHandle,
   pageId: string,
   ctx: ToolContext,
-  captureSnapshot: CaptureSnapshotFn
+  captureSnapshot: CaptureSnapshotFn,
+  actionWindow: number
 ): Promise<string> {
-  await stabilizeAfterAction(handle.page);
+  await stabilizeAfterAction(handle.page, actionWindow);
 
   const observations = await ctx
     .getObservationAccumulator()
@@ -171,7 +184,8 @@ async function handlePickerChoose(
   handle: PageHandle,
   pageId: string,
   ctx: ToolContext,
-  captureSnapshot: CaptureSnapshotFn
+  captureSnapshot: CaptureSnapshotFn,
+  actionWindow: number
 ): Promise<string> {
   if (surface.kind !== 'file-picker') {
     throw new Error('nd-picker-choose requires an active file-picker surface.');
@@ -218,7 +232,7 @@ async function handlePickerChoose(
   }
 
   clearSurface(handle.page);
-  return afterNonDomResolution(handle, pageId, ctx, captureSnapshot);
+  return afterNonDomResolution(handle, pageId, ctx, captureSnapshot, actionWindow);
 }
 
 /**
@@ -246,7 +260,8 @@ async function handlePermissionResolution(
   handle: PageHandle,
   pageId: string,
   ctx: ToolContext,
-  captureSnapshot: CaptureSnapshotFn
+  captureSnapshot: CaptureSnapshotFn,
+  actionWindow: number
 ): Promise<string> {
   if (eid !== 'nd-permission-allow' && eid !== 'nd-permission-deny') {
     throw new Error(
@@ -284,7 +299,7 @@ async function handlePermissionResolution(
   }
 
   clearSurface(handle.page);
-  return afterNonDomResolution(handle, pageId, ctx, captureSnapshot);
+  return afterNonDomResolution(handle, pageId, ctx, captureSnapshot, actionWindow);
 }
 
 // ============================================================================
@@ -317,12 +332,13 @@ async function dismissBlockingDialogIfPending(
 ): Promise<string | null> {
   const dialogManager = getOrCreateDialogManager(handle.page);
   if (!dialogManager.getPendingDialog()) return null;
+  const actionWindow = beginActionWindow(handle.page);
 
   // Auto-dismiss to unblock the renderer (default policy = dismiss).
   await dialogManager.applyDefaultPolicy();
   clearSurface(handle.page);
 
-  return afterNonDomResolution(handle, pageId, ctx, captureSnapshot);
+  return afterNonDomResolution(handle, pageId, ctx, captureSnapshot, actionWindow);
 }
 
 async function waitForPendingDialog(
@@ -692,7 +708,8 @@ export async function type(
     },
     ctx,
     ctx.getSnapshotStore(),
-    captureSnapshot
+    captureSnapshot,
+    { stabilization: INPUT_STABILIZATION_POLICY }
   );
 
   ctx.getSnapshotStore().store(pageId, result.snapshot);
@@ -723,7 +740,8 @@ export async function press(
       await pressKey(handleRef.current.cdp, input.key, input.modifiers);
     },
     ctx,
-    captureSnapshot
+    captureSnapshot,
+    { stabilization: INPUT_STABILIZATION_POLICY }
   );
 
   ctx.getSnapshotStore().store(pageId, result.snapshot);

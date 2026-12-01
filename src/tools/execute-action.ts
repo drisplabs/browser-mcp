@@ -15,6 +15,7 @@ import type { ClickOutcome } from '../state/element-ref.types.js';
 import type { RuntimeHealth } from '../state/health.types.js';
 import { ATTACHMENT_SIGNIFICANCE_THRESHOLD } from '../observation/observation.types.js';
 import { span } from '../lib/bench-trace.js';
+import type { StabilizationPolicy } from '../browser/page-stabilization.js';
 
 import type { ToolContext, SnapshotCaptureOptions } from './tool-context.types.js';
 import { computeObservedEffect } from './effect-tracker.js';
@@ -72,6 +73,14 @@ export type CaptureSnapshotFn = (options?: SnapshotCaptureOptions) => Promise<{
   runtime_health: RuntimeHealth;
 }>;
 
+/**
+ * Options for {@link executeAction} and {@link executeActionWithRetry}.
+ */
+export interface ExecuteActionOptions {
+  /** Stabilization policy after the action (default: the click/select/hover policy). */
+  stabilization?: Readonly<StabilizationPolicy>;
+}
+
 // ============================================================================
 // Action Execution
 // ============================================================================
@@ -96,7 +105,8 @@ export async function executeAction(
   handle: PageHandle,
   action: () => Promise<void>,
   ctx: ToolContext,
-  captureSnapshot?: CaptureSnapshotFn
+  captureSnapshot?: CaptureSnapshotFn,
+  options: ExecuteActionOptions = {}
 ): Promise<ActionResult> {
   let success = true;
   let error: string | undefined;
@@ -119,7 +129,7 @@ export async function executeAction(
   }
 
   // Stabilize page after action (handles both SPA updates and full navigations)
-  await stabilizeAfterAction(handle.page, actionWindow);
+  await stabilizeAfterAction(handle.page, actionWindow, options.stabilization);
 
   // Capture observations from the action window
   const observations = await span('observations', () =>
@@ -183,7 +193,8 @@ export async function executeActionWithRetry(
   action: (backendNodeId: number) => Promise<void>,
   ctx: ToolContext,
   snapshotStore?: { store: (pageId: string, snapshot: BaseSnapshot) => void },
-  captureSnapshot?: CaptureSnapshotFn
+  captureSnapshot?: CaptureSnapshotFn,
+  options: ExecuteActionOptions = {}
 ): Promise<ActionResult> {
   let success = true;
   let error: string | undefined;
@@ -242,7 +253,7 @@ export async function executeActionWithRetry(
   }
 
   // Stabilize page after action (handles both SPA updates and full navigations)
-  await stabilizeAfterAction(handle.page, actionWindow);
+  await stabilizeAfterAction(handle.page, actionWindow, options.stabilization);
 
   // Capture observations from the action window
   const observations = await span('observations', () =>

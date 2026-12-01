@@ -21,16 +21,39 @@ import type { Page, HTTPRequest, HTTPResponse } from 'puppeteer-core';
 const DEFAULT_QUIET_WINDOW_MS = 500;
 
 /**
- * Resource types whose response body is consumed (or not) by page script.
+ * Resource types whose body page script may never finish reading.
  *
  * Chrome reports `Network.loadingFinished` for these only once the body has
  * been drained. A `fetch()` whose body the page never reads, from a response
  * that is not written to the HTTP cache (`Cache-Control: no-store`), never
- * finishes, and neither does an open EventSource stream. So these settle as
- * soon as their response headers arrive. Whatever the page then does with the
- * body shows up as DOM mutations, which the DOM-quiet wait catches.
+ * finishes. Neither does an open EventSource stream or a media element that
+ * buffers only part of a file. So, once their response headers are in, these
+ * count as settled when the body stalls: no `Network.dataReceived` for
+ * {@link BODY_STALL_MS}. A body that is still streaming (an RSC payload, an
+ * LLM chat stream, a large JSON on a slow link) keeps the request in flight,
+ * and a stalled request that receives data again is in flight again.
  */
-const SETTLE_ON_RESPONSE_TYPES = new Set(['fetch', 'xhr', 'eventsource']);
+const SETTLE_ON_STALL_TYPES = new Set(['fetch', 'xhr', 'eventsource', 'media']);
+
+/** A settle-on-stall request whose body has received no data for this long is settled (ms). */
+export const BODY_STALL_MS = 100;
+
+/**
+ * Entries older than this are dropped (ms). No wait lasts longer than the
+ * navigation budget (5 s), so a request this old can't be one a wait is for;
+ * pruning keeps requests whose finish event never comes from piling up.
+ */
+export const STALE_REQUEST_MS = 10_000;
+
+interface TrackedRequest {
+  seq: number;
+  startedAt: number;
+  /** Headers are in and this type settles once its body stalls. */
+  awaitingBody: boolean;
+  /** Body stalled: not counted as in flight unless more data arrives. */
+  stalled: boolean;
+  stallTimer: NodeJS.Timeout | null;
+}
 
 interface QuietWaiter {
   resolve: (idle: boolean) => void;
@@ -49,6 +72,31 @@ export interface WaitForQuietOptions {
   sinceSeq?: number;
 }
 
+/** Minimal CDP session surface used for `Network.dataReceived`. */
+interface CdpEventSource {
+  on(event: string, handler: (params: { requestId: string }) => void): unknown;
+  off(event: string, handler: (params: { requestId: string }) => void): unknown;
+}
+
+/**
+ * Puppeteer's own CDP session for the page. Network is already enabled on it
+ * (Puppeteer's NetworkManager needs it), so listening costs nothing extra.
+ * `_client()` is internal API; without it, settle-on-stall requests settle
+ * {@link BODY_STALL_MS} after their headers.
+ */
+function getPageCdpSession(page: Page): CdpEventSource | null {
+  const client = (page as unknown as { _client?: () => unknown })._client;
+  if (typeof client !== 'function') return null;
+  try {
+    const session = client.call(page) as Partial<CdpEventSource> | undefined;
+    return typeof session?.on === 'function' && typeof session.off === 'function'
+      ? (session as CdpEventSource)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Tracks network requests for a single page.
  *
@@ -61,10 +109,14 @@ export class PageNetworkTracker {
   private generation = 0;
   private currentGeneration = 0;
 
-  /** In-flight requests, each mapped to the sequence number it was given. */
-  private inflight = new Map<HTTPRequest, number>();
+  /** In-flight requests. */
+  private inflight = new Map<HTTPRequest, TrackedRequest>();
+  /** CDP requestId -> request, for `Network.dataReceived`. */
+  private byId = new Map<string, HTTPRequest>();
   /** Sequence number of the most recently started request. */
   private requestSeq = 0;
+  /** Bumped when a request starts or a stalled body receives data again. */
+  private activitySeq = 0;
 
   private waiters: QuietWaiter[] = [];
 
@@ -73,6 +125,20 @@ export class PageNetworkTracker {
   private onResponse: ((res: HTTPResponse) => void) | null = null;
   private onRequestFinished: ((req: HTTPRequest) => void) | null = null;
   private onRequestFailed: ((req: HTTPRequest) => void) | null = null;
+
+  private cdp: CdpEventSource | null = null;
+  private readonly onDataReceived = (params: { requestId: string }): void => {
+    const req = this.byId.get(params.requestId);
+    if (!req) return;
+    const tracked = this.inflight.get(req);
+    if (!tracked?.awaitingBody) return;
+    if (tracked.stalled) {
+      tracked.stalled = false;
+      this.activitySeq++;
+      this.reevaluateWaiters();
+    }
+    this.armStallTimer(req, tracked);
+  };
 
   /**
    * Attach network event listeners to a page.
@@ -88,9 +154,12 @@ export class PageNetworkTracker {
     this.page = page;
     this.generation++;
     this.currentGeneration = this.generation;
-    this.inflight.clear();
+    this.clearInflight();
 
     this.createAndAttachHandlers(page);
+
+    this.cdp = getPageCdpSession(page);
+    this.cdp?.on('Network.dataReceived', this.onDataReceived);
   }
 
   /**
@@ -102,13 +171,15 @@ export class PageNetworkTracker {
     if (this.page) {
       this.removeHandlers(this.page);
     }
+    this.cdp?.off('Network.dataReceived', this.onDataReceived);
+    this.cdp = null;
 
     this.onRequest = null;
     this.onResponse = null;
     this.onRequestFinished = null;
     this.onRequestFailed = null;
     this.page = null;
-    this.inflight.clear();
+    this.clearInflight();
 
     const waiters = this.waiters;
     this.waiters = [];
@@ -128,7 +199,7 @@ export class PageNetworkTracker {
   markNavigation(): void {
     this.generation++;
     this.currentGeneration = this.generation;
-    this.inflight.clear();
+    this.clearInflight();
 
     if (this.page) {
       this.removeHandlers(this.page);
@@ -173,14 +244,14 @@ export class PageNetworkTracker {
   }
 
   /**
-   * Get the number of inflight requests.
+   * Get the number of inflight requests (stalled bodies excluded).
    *
    * @param sinceSeq - Only count requests started after this sequence number
    */
   getInflightCount(sinceSeq: number = Number.NEGATIVE_INFINITY): number {
     let count = 0;
-    for (const seq of this.inflight.values()) {
-      if (seq > sinceSeq) count++;
+    for (const tracked of this.inflight.values()) {
+      if (tracked.seq > sinceSeq && !tracked.stalled) count++;
     }
     return count;
   }
@@ -189,11 +260,19 @@ export class PageNetworkTracker {
    * Sequence number of the most recently started request.
    *
    * Take it before an action and pass it as `sinceSeq` to consider only the
-   * requests the action caused. Comparing two readings also tells whether any
-   * request started in between.
+   * requests the action caused.
    */
   getRequestSeq(): number {
     return this.requestSeq;
+  }
+
+  /**
+   * Changes whenever a request starts or a stalled response body receives
+   * data again. Comparing two readings tells whether there was network
+   * activity in between.
+   */
+  getActivitySeq(): number {
+    return this.activitySeq;
   }
 
   /**
@@ -204,6 +283,37 @@ export class PageNetworkTracker {
   }
 
   // --- Private methods ---
+
+  private clearInflight(): void {
+    for (const tracked of this.inflight.values()) {
+      if (tracked.stallTimer) clearTimeout(tracked.stallTimer);
+    }
+    this.inflight.clear();
+    this.byId.clear();
+  }
+
+  private pruneStale(now: number): void {
+    for (const [req, tracked] of this.inflight) {
+      if (now - tracked.startedAt > STALE_REQUEST_MS) this.remove(req, tracked);
+    }
+  }
+
+  private remove(req: HTTPRequest, tracked: TrackedRequest): void {
+    if (tracked.stallTimer) clearTimeout(tracked.stallTimer);
+    this.inflight.delete(req);
+    const id = requestId(req);
+    if (id !== undefined && this.byId.get(id) === req) this.byId.delete(id);
+  }
+
+  private armStallTimer(req: HTTPRequest, tracked: TrackedRequest): void {
+    if (tracked.stallTimer) clearTimeout(tracked.stallTimer);
+    tracked.stallTimer = setTimeout(() => {
+      tracked.stallTimer = null;
+      if (this.inflight.get(req) !== tracked) return;
+      tracked.stalled = true;
+      this.reevaluateWaiters();
+    }, BODY_STALL_MS);
+  }
 
   private clearWaiterTimers(waiter: QuietWaiter): void {
     clearTimeout(waiter.timeoutId);
@@ -245,7 +355,9 @@ export class PageNetworkTracker {
   }
 
   private settle(req: HTTPRequest): void {
-    if (this.inflight.delete(req)) {
+    const tracked = this.inflight.get(req);
+    if (tracked) {
+      this.remove(req, tracked);
       this.reevaluateWaiters();
     }
   }
@@ -259,16 +371,30 @@ export class PageNetworkTracker {
     this.onRequest = (req: HTTPRequest) => {
       if (this.currentGeneration !== gen) return;
       if (req.resourceType() === 'websocket') return;
+      const now = Date.now();
+      this.pruneStale(now);
       this.requestSeq++;
-      this.inflight.set(req, this.requestSeq);
+      this.activitySeq++;
+      this.inflight.set(req, {
+        seq: this.requestSeq,
+        startedAt: now,
+        awaitingBody: false,
+        stalled: false,
+        stallTimer: null,
+      });
+      const id = requestId(req);
+      if (id !== undefined) this.byId.set(id, req);
       this.reevaluateWaiters();
     };
 
     this.onResponse = (res: HTTPResponse) => {
       if (this.currentGeneration !== gen) return;
       const req = res.request();
-      if (!SETTLE_ON_RESPONSE_TYPES.has(req.resourceType())) return;
-      this.settle(req);
+      if (!SETTLE_ON_STALL_TYPES.has(req.resourceType())) return;
+      const tracked = this.inflight.get(req);
+      if (!tracked) return;
+      tracked.awaitingBody = true;
+      this.armStallTimer(req, tracked);
     };
 
     this.onRequestFinished = (req: HTTPRequest) => {
@@ -304,6 +430,12 @@ export class PageNetworkTracker {
       page.off('requestfailed', this.onRequestFailed);
     }
   }
+}
+
+/** The CDP requestId of a request (`HTTPRequest.id`), if available. */
+function requestId(req: HTTPRequest): string | undefined {
+  const id = (req as { id?: unknown }).id;
+  return typeof id === 'string' ? id : undefined;
 }
 
 // --- Global Registry ---

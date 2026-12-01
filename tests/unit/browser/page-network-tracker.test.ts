@@ -10,6 +10,8 @@ import {
   getOrCreateTracker,
   removeTracker,
   hasTracker,
+  BODY_STALL_MS,
+  STALE_REQUEST_MS,
 } from '../../../src/browser/page-network-tracker.js';
 import type { Page } from 'puppeteer-core';
 import {
@@ -237,7 +239,26 @@ describe('PageNetworkTracker', () => {
   describe('response settling (#117)', () => {
     const emitResponse = (req: unknown): void => page.emitEvent('response', { request: () => req });
 
-    it('settles a fetch when its response arrives, without loadingFinished', async () => {
+    /** Give the mock page a Puppeteer-style `_client()` that can emit dataReceived. */
+    function withCdpClient(): (requestId: string) => void {
+      const handlers = new Set<(p: { requestId: string }) => void>();
+      (page as unknown as { _client: () => unknown })._client = () => ({
+        on: (_event: string, h: (p: { requestId: string }) => void) => handlers.add(h),
+        off: (_event: string, h: (p: { requestId: string }) => void) => handlers.delete(h),
+      });
+      return (requestId) => {
+        for (const h of handlers) h({ requestId });
+      };
+    }
+
+    function emitRequestWithId(id: string, resourceType = 'fetch') {
+      const req = createMockHTTPRequest({ resourceType });
+      (req as unknown as { id: string }).id = id;
+      page.emitEvent('request', req);
+      return req;
+    }
+
+    it('settles a fetch once its body stalls after the headers, without loadingFinished', async () => {
       // Chrome never reports loadingFinished for an unread no-store fetch body.
       const tracker = new PageNetworkTracker();
       tracker.attach(page as unknown as Page);
@@ -247,19 +268,69 @@ describe('PageNetworkTracker', () => {
       expect(tracker.getInflightCount()).toBe(1);
 
       emitResponse(req);
-      expect(tracker.getInflightCount()).toBe(0);
+      expect(tracker.getInflightCount()).toBe(1); // headers alone don't settle it
 
-      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(BODY_STALL_MS);
+      expect(tracker.getInflightCount()).toBe(0);
+      await vi.advanceTimersByTimeAsync(1);
       await expect(promise).resolves.toBe(true);
     });
 
-    it('settles xhr and eventsource on response too', () => {
+    it('keeps a streaming body in flight while data keeps arriving', async () => {
+      const emitData = withCdpClient();
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      const req = emitRequestWithId('r1');
+      emitResponse(req);
+      for (let i = 0; i < 5; i++) {
+        await vi.advanceTimersByTimeAsync(BODY_STALL_MS - 20);
+        emitData('r1');
+      }
+      expect(tracker.getInflightCount()).toBe(1);
+
+      await vi.advanceTimersByTimeAsync(BODY_STALL_MS);
+      expect(tracker.getInflightCount()).toBe(0);
+    });
+
+    it('puts a stalled body back in flight when data arrives again', async () => {
+      const emitData = withCdpClient();
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      const req = emitRequestWithId('r2');
+      emitResponse(req);
+      await vi.advanceTimersByTimeAsync(BODY_STALL_MS);
+      expect(tracker.getInflightCount()).toBe(0);
+
+      const activity = tracker.getActivitySeq();
+      emitData('r2');
+      expect(tracker.getInflightCount()).toBe(1);
+      expect(tracker.getActivitySeq()).not.toBe(activity);
+
+      page.emitRequestFinished(req);
+      expect(tracker.getInflightCount()).toBe(0);
+    });
+
+    it('settles xhr, eventsource and media on stall too', async () => {
       const tracker = new PageNetworkTracker();
       tracker.attach(page as unknown as Page);
 
       emitResponse(page.emitRequest({ resourceType: 'xhr' }));
       emitResponse(page.emitRequest({ resourceType: 'eventsource' }));
+      emitResponse(page.emitRequest({ resourceType: 'media' }));
+      await vi.advanceTimersByTimeAsync(BODY_STALL_MS);
       expect(tracker.getInflightCount()).toBe(0);
+    });
+
+    it('drops entries older than STALE_REQUEST_MS', async () => {
+      const tracker = new PageNetworkTracker();
+      tracker.attach(page as unknown as Page);
+
+      page.emitRequest({ resourceType: 'script' }); // never finishes
+      await vi.advanceTimersByTimeAsync(STALE_REQUEST_MS + 1);
+      page.emitRequest({ resourceType: 'script' }); // pruning runs on new requests
+      expect(tracker.getInflightCount()).toBe(1);
     });
 
     it('keeps documents, scripts and images in flight until they finish', () => {

@@ -20,6 +20,7 @@ import {
   stabilizePage,
   beginStabilizationWindow,
   ACTION_STABILIZATION_POLICY,
+  type StabilizationPolicy,
 } from '../browser/page-stabilization.js';
 
 /**
@@ -39,18 +40,25 @@ export function beginActionWindow(page: Page): number {
  * The wait ends once, for one quiet window, the DOM has not mutated, no
  * request has started, and every request started since `sinceSeq` has
  * completed. An action that triggers neither DOM changes nor requests costs
- * one quiet window (~100 ms). A full navigation caused by the action is
- * handled too: the wait continues on the new document.
+ * one quiet window: ~100 ms for clicks, ~350 ms for text input
+ * (`INPUT_STABILIZATION_POLICY`, which waits out debounced requests). A
+ * full navigation caused by the action is handled too: the wait continues on
+ * the new document.
  *
  * Never throws: pages whose network never idles (analytics, long polling,
  * websockets) return with a warning when the budget runs out.
  *
  * @param page - Puppeteer Page instance
  * @param sinceSeq - From {@link beginActionWindow}; default: every in-flight request counts
+ * @param policy - Timing policy (default: {@link ACTION_STABILIZATION_POLICY})
  * @returns Stabilization result with status
  */
-export function stabilizeAfterAction(page: Page, sinceSeq?: number): Promise<StabilizationResult> {
-  return span('stabilize', () => stabilizePage(page, ACTION_STABILIZATION_POLICY, sinceSeq));
+export function stabilizeAfterAction(
+  page: Page,
+  sinceSeq?: number,
+  policy: Readonly<StabilizationPolicy> = ACTION_STABILIZATION_POLICY
+): Promise<StabilizationResult> {
+  return span('stabilize', () => stabilizePage(page, policy, { sinceSeq }));
 }
 
 /**

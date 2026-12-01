@@ -19,6 +19,7 @@ import {
   navigateAndStabilize,
   beginStabilizationWindow,
   ACTION_STABILIZATION_POLICY,
+  INPUT_STABILIZATION_POLICY,
 } from '../../../src/browser/page-stabilization.js';
 
 const stable = { status: 'stable' as const, waitTimeMs: 100, mutationCount: 0 };
@@ -36,7 +37,9 @@ describe('stabilizePage', () => {
     vi.mocked(stabilizeDom).mockResolvedValue(stable);
     const since = beginStabilizationWindow(page as unknown as Page);
 
-    const result = await stabilizePage(page as unknown as Page, ACTION_STABILIZATION_POLICY, since);
+    const result = await stabilizePage(page as unknown as Page, ACTION_STABILIZATION_POLICY, {
+      sinceSeq: since,
+    });
 
     expect(result.status).toBe('stable');
     expect(result.warning).toBeUndefined();
@@ -52,7 +55,9 @@ describe('stabilizePage', () => {
     page.emitRequest(); // long poll from before the action, never finishes
     const since = beginStabilizationWindow(page as unknown as Page);
 
-    const result = await stabilizePage(page as unknown as Page, ACTION_STABILIZATION_POLICY, since);
+    const result = await stabilizePage(page as unknown as Page, ACTION_STABILIZATION_POLICY, {
+      sinceSeq: since,
+    });
 
     expect(result.status).toBe('stable');
     expect(stabilizeDom).toHaveBeenCalledTimes(1);
@@ -68,7 +73,9 @@ describe('stabilizePage', () => {
       return Promise.resolve(stable);
     });
 
-    const promise = stabilizePage(page as unknown as Page, ACTION_STABILIZATION_POLICY, since);
+    const promise = stabilizePage(page as unknown as Page, ACTION_STABILIZATION_POLICY, {
+      sinceSeq: since,
+    });
     await tick();
     await tick();
     expect(domCalls).toBe(1); // first DOM wait done, now waiting on the fetch
@@ -90,7 +97,9 @@ describe('stabilizePage', () => {
       })
       .mockResolvedValue(stable);
 
-    const result = await stabilizePage(page as unknown as Page, ACTION_STABILIZATION_POLICY, since);
+    const result = await stabilizePage(page as unknown as Page, ACTION_STABILIZATION_POLICY, {
+      sinceSeq: since,
+    });
 
     expect(result.status).toBe('stable');
     expect(stabilizeDom).toHaveBeenCalledTimes(2);
@@ -104,7 +113,7 @@ describe('stabilizePage', () => {
     const result = await stabilizePage(
       page as unknown as Page,
       { timeoutMs: 50, quietWindowMs: 10, domTimeoutMs: 50 },
-      since
+      { sinceSeq: since }
     );
 
     expect(result.warning).toMatch(/Network did not reach idle/);
@@ -116,7 +125,9 @@ describe('stabilizePage', () => {
       .mockResolvedValue(stable);
     const since = beginStabilizationWindow(page as unknown as Page);
 
-    const result = await stabilizePage(page as unknown as Page, ACTION_STABILIZATION_POLICY, since);
+    const result = await stabilizePage(page as unknown as Page, ACTION_STABILIZATION_POLICY, {
+      sinceSeq: since,
+    });
 
     expect(result.status).toBe('stable');
     expect(result.warning).toMatch(/Navigation detected/);
@@ -131,7 +142,9 @@ describe('stabilizePage', () => {
       warning: 'still mutating',
     });
 
-    const result = await stabilizePage(page as unknown as Page, ACTION_STABILIZATION_POLICY, since);
+    const result = await stabilizePage(page as unknown as Page, ACTION_STABILIZATION_POLICY, {
+      sinceSeq: since,
+    });
 
     expect(result.status).toBe('timeout');
     expect(stabilizeDom).toHaveBeenCalledTimes(1);
@@ -160,5 +173,71 @@ describe('navigateAndStabilize', () => {
     page.emitRequestFinished(req as never);
     const result = await promise;
     expect(result.status).toBe('stable');
+  });
+});
+
+describe('stabilizePage policies', () => {
+  let page: MockPageWithEvents;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    page = createMockPageWithEvents();
+    vi.mocked(stabilizeDom).mockResolvedValue(stable);
+  });
+
+  it('input policy: the first round waits 350 ms of quiet, later rounds 100 ms', async () => {
+    expect(INPUT_STABILIZATION_POLICY.initialQuietWindowMs).toBe(350);
+    vi.mocked(stabilizeDom)
+      .mockImplementationOnce(() => {
+        const req = page.emitRequest(); // e.g. a 300 ms debounced typeahead request
+        page.emitRequestFinished(req);
+        return Promise.resolve(stable);
+      })
+      .mockResolvedValue(stable);
+    const since = beginStabilizationWindow(page as unknown as Page);
+
+    await stabilizePage(page as unknown as Page, INPUT_STABILIZATION_POLICY, { sinceSeq: since });
+
+    const windows = vi.mocked(stabilizeDom).mock.calls.map((c) => c[1]?.quietWindowMs);
+    expect(windows).toEqual([350, 100]);
+  });
+
+  it('click policy: one 100 ms window when nothing happens', async () => {
+    await stabilizePage(page as unknown as Page, ACTION_STABILIZATION_POLICY);
+    const windows = vi.mocked(stabilizeDom).mock.calls.map((c) => c[1]?.quietWindowMs);
+    expect(windows).toEqual([100]);
+  });
+
+  it('ignoreOlder: requests up to seq stop counting at atMs', async () => {
+    const since = beginStabilizationWindow(page as unknown as Page);
+    page.emitRequest({ resourceType: 'fetch' }); // long poll opened during page load
+    const readySeq = beginStabilizationWindow(page as unknown as Page);
+
+    const start = Date.now();
+    const result = await stabilizePage(
+      page as unknown as Page,
+      { timeoutMs: 2000, quietWindowMs: 10, domTimeoutMs: 100 },
+      { sinceSeq: since, ignoreOlder: { seq: readySeq, atMs: Date.now() + 150 } }
+    );
+
+    expect(result.status).toBe('stable');
+    expect(result.warning).toBeUndefined();
+    const elapsed = Date.now() - start;
+    expect(elapsed).toBeGreaterThanOrEqual(140);
+    expect(elapsed).toBeLessThan(1000);
+  });
+
+  it('ignoreOlder: requests started after seq still count', async () => {
+    const since = beginStabilizationWindow(page as unknown as Page);
+    const readySeq = beginStabilizationWindow(page as unknown as Page);
+    page.emitRequest({ resourceType: 'script' }); // after DCL, never finishes
+
+    const result = await stabilizePage(
+      page as unknown as Page,
+      { timeoutMs: 300, quietWindowMs: 10, domTimeoutMs: 100 },
+      { sinceSeq: since, ignoreOlder: { seq: readySeq, atMs: Date.now() + 50 } }
+    );
+
+    expect(result.warning).toMatch(/Network did not reach idle/);
   });
 });
