@@ -1,0 +1,29 @@
+{
+  "candidates": 16,
+  "detected": {
+    "#document[-1]>html[1]>body[1]>main[0]>settings-panel[1]>#document-fragment[-1]>section[0]>button#save[5]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>settings-panel[1]>#document-fragment[-1]>section[0]>toggle-row[2]>#document-fragment[-1]>div[0]>button[1]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>settings-panel[1]>#document-fragment[-1]>section[0]>toggle-row[3]>#document-fragment[-1]>div[0]>button[1]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    },
+    "#document[-1]>html[1]>body[1]>main[0]>settings-panel[1]>#document-fragment[-1]>section[0]>toggle-row[4]>#document-fragment[-1]>div[0]>button[1]>#text[0]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "ancestor"
+    }
+  }
+}

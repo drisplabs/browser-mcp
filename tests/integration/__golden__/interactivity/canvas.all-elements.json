@@ -1,0 +1,11 @@
+{
+  "candidates": 9,
+  "detected": {
+    "#document[-1]>html[1]>body[1]>canvas#board[1]": {
+      "has_click_listener": true,
+      "has_cursor_pointer": false,
+      "has_tabindex": false,
+      "listener_source": "self"
+    }
+  }
+}
