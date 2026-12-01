@@ -409,7 +409,7 @@ export async function inspectCanvas(rawInput: unknown, ctx: ToolContext): Promis
   );
 
   // Capture screenshot with overlay, always clean up overlay + release objectId.
-  // captureScreenshot records nested screenshot/capture and screenshot/encode spans.
+  // captureScreenshot records nested screenshot/capture and screenshot/package spans.
   let screenshotResult: ImageResult | FileResult;
   try {
     screenshotResult = await span('screenshot', () =>

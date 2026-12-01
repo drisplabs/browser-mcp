@@ -49,7 +49,13 @@ export function compareResults(current, baseline, opts = {}) {
   for (const [name, cur] of Object.entries(current.scenarios)) {
     const base = baseline.scenarios?.[name];
     if (!base?.server || !cur.server) {
-      rows.push({ name, status: cur.server ? 'new' : 'failed', now: cur.server?.p50 });
+      rows.push({
+        name,
+        status: cur.server ? 'new' : 'failed',
+        now: cur.server?.p50,
+        lowSample: !!cur.capped,
+        n: cur.n,
+      });
       continue;
     }
 
@@ -67,9 +73,15 @@ export function compareResults(current, baseline, opts = {}) {
 
     const regressed = isRegression(now, was, o);
     const improved = was - now > o.minDeltaMs && pct(now, was) < -o.threshold;
+    // A scenario sampled under a declared cap (scenarios.mjs `iterations`/`warmup`)
+    // has too few samples for its p50 to be trusted alone: it is reported as
+    // 'noisy' rather than counted as a regression.
+    const lowSample = !!(cur.capped || base.capped);
     rows.push({
       name,
-      status: regressed ? 'regressed' : improved ? 'improved' : 'ok',
+      lowSample,
+      n: cur.n,
+      status: regressed ? (lowSample ? 'noisy' : 'regressed') : improved ? 'improved' : 'ok',
       was,
       now,
       pct: pct(now, was),
@@ -88,7 +100,20 @@ export function compareResults(current, baseline, opts = {}) {
 }
 
 const fmt = (n) => (n === undefined ? '—' : n.toFixed(1));
-const ICON = { regressed: '⚠️', improved: '✅', ok: '', new: '🆕', missing: '❓', failed: '❌' };
+const ICON = {
+  regressed: '⚠️',
+  noisy: '🔸',
+  improved: '✅',
+  ok: '',
+  new: '🆕',
+  missing: '❓',
+  failed: '❌',
+};
+
+function statusLabel(r) {
+  const label = r.status === 'ok' ? '' : r.status === 'noisy' ? 'slower' : r.status;
+  return r.lowSample ? `${label} low-sample (n=${r.n})`.trim() : label;
+}
 
 export function formatComparison({ rows, regressions, options }, baseline) {
   const lines = [];
@@ -107,10 +132,17 @@ export function formatComparison({ rows, regressions, options }, baseline) {
       .join(', ');
     const delta = r.pct === undefined ? '—' : `${r.pct >= 0 ? '+' : ''}${r.pct.toFixed(1)}`;
     lines.push(
-      `| ${r.name} | ${fmt(r.was)} | ${fmt(r.now)} | ${delta} | ${ICON[r.status]} ${r.status === 'ok' ? '' : r.status} | ${phases} |`
+      `| ${r.name} | ${fmt(r.was)} | ${fmt(r.now)} | ${delta} | ${ICON[r.status]} ${statusLabel(r)} | ${phases} |`
     );
   }
   lines.push('');
+  const noisy = rows.filter((r) => r.status === 'noisy');
+  if (noisy.length) {
+    lines.push(
+      `🔸 ${noisy.length} low-sample scenario(s) slower than the thresholds, not counted as ` +
+        `regressions (re-run them with --filter to confirm): ${noisy.map((r) => r.name).join(', ')}`
+    );
+  }
   lines.push(
     regressions.length
       ? `⚠️  ${regressions.length} scenario(s) regressed: ${regressions.map((r) => r.name).join(', ')}`

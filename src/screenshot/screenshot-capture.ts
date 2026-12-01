@@ -73,11 +73,11 @@ export async function captureScreenshot(
   }
 
   // Bench spans: `capture` is the CDP round trip, which includes Chrome's own
-  // rasterize + PNG/JPEG encode; `encode` is the server-side packaging of the
+  // rasterize + PNG/JPEG encode; `package` is the server-side packaging of the
   // base64 payload (size check, temp file for large images).
   const response = await span('capture', () => cdp.send('Page.captureScreenshot', params));
   const base64Data = response.data;
-  const sizeBytes = spanSync('encode', () => computeBase64ByteSize(base64Data));
+  const sizeBytes = spanSync('package', () => computeBase64ByteSize(base64Data));
 
   if (sizeBytes < INLINE_SIZE_THRESHOLD_BYTES) {
     return {
@@ -89,7 +89,7 @@ export async function captureScreenshot(
   }
 
   const extension = format === 'jpeg' ? 'jpg' : 'png';
-  const path = await span('encode', () => writeTempFile(base64Data, extension));
+  const path = await span('package', () => writeTempFile(base64Data, extension));
 
   return {
     type: 'file',

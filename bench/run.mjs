@@ -276,13 +276,29 @@ function splitPhases(trace) {
   return phases;
 }
 
+/**
+ * Iterations and warmup for one scenario. A scenario may declare lower caps
+ * (e.g. one that waits out a timeout on every call); `capped` says a declared
+ * cap, not the run's flags, set the sample size.
+ */
+function effectiveSampling(scenario, opts) {
+  const iterations = Math.min(opts.iterations, scenario.iterations ?? Infinity);
+  const warmup = Math.min(opts.warmup, scenario.warmup ?? Infinity);
+  return {
+    iterations,
+    warmup,
+    capped: iterations < opts.iterations || warmup < opts.warmup,
+  };
+}
+
+/** Human-readable sample size of a capped scenario result, e.g. "3+0". */
+const samplingLabel = (s) => `${s.iterations} iterations + ${s.warmup} warmup`;
+
 async function runScenario(client, scenario, baseUrl, opts) {
   const samples = [];
   const errors = [];
   let vars = {};
-  // A scenario may sample less than the run (e.g. one that waits out a timeout).
-  const iterations = Math.min(opts.iterations, scenario.iterations ?? Infinity);
-  const warmup = Math.min(opts.warmup, scenario.warmup ?? Infinity);
+  const { iterations, warmup, capped } = effectiveSampling(scenario, opts);
   const total = warmup + iterations;
 
   for (let i = 0; i < total; i++) {
@@ -315,6 +331,9 @@ async function runScenario(client, scenario, baseUrl, opts) {
     tool: scenario.measure.tool,
     fixture: scenario.fixture,
     reset: scenario.reset,
+    iterations,
+    warmup,
+    ...(capped && { capped: true }),
     n: samples.length,
     errors: errors.length,
     first_error: errors[0],
@@ -350,10 +369,13 @@ function chromeVersion(userAgent) {
 
 const f = (n) => (n === undefined ? '—' : n.toFixed(1));
 
+/** Top-level spans every tool call has; never counted as tool-specific. */
+const NON_TOOL_SPANS = new Set(['other', 'session']);
+
 /** Sum of the p50s of top-level spans that are not a shared phase (or undefined if none). */
 function toolPhaseP50(s) {
   const own = Object.entries(s.phases).filter(
-    ([k]) => !k.includes('/') && k !== 'other' && !PHASES.includes(k)
+    ([k]) => !k.includes('/') && !NON_TOOL_SPANS.has(k) && !PHASES.includes(k)
   );
   return own.length ? own.reduce((sum, [, st]) => sum + st.p50, 0) : undefined;
 }
@@ -440,15 +462,20 @@ async function main() {
         const s = scenarioResults[scenario.name];
         process.stderr.write(
           `p50 ${f(s.server?.p50)} ms (${((performance.now() - t0) / 1000).toFixed(1)}s)` +
+            (s.capped ? ` [capped: ${samplingLabel(s)}]` : '') +
             (s.errors ? `, ${s.errors} errors: ${s.first_error}` : '') +
             '\n'
         );
       } catch (err) {
         process.stderr.write(`FAILED: ${err.message}\n`);
+        const { iterations, warmup, capped } = effectiveSampling(scenario, opts);
         scenarioResults[scenario.name] = {
           tool: scenario.measure.tool,
           fixture: scenario.fixture,
           reset: scenario.reset,
+          iterations,
+          warmup,
+          ...(capped && { capped: true }),
           n: 0,
           errors: 1,
           first_error: err.message,
@@ -467,8 +494,13 @@ async function main() {
         chrome: chromeVersion(fixtures.userAgent()),
         os: `${platform()} ${release()} ${arch()}`,
         cpu: cpu ? `${cpu.model} x${cpus().length}` : undefined,
+        // The run's flags. A scenario that declares lower caps records its
+        // effective `iterations`/`warmup` (and `capped: true`) in its own result.
         iterations: opts.iterations,
         warmup: opts.warmup,
+        capped_scenarios: Object.entries(scenarioResults)
+          .filter(([, s]) => s.capped)
+          .map(([name]) => name),
         filter: opts.filter?.source,
         duration_s: Math.round((performance.now() - runStart) / 1000),
       },
@@ -492,6 +524,12 @@ async function main() {
   writeFileSync(outFile, JSON.stringify(results, null, 2) + '\n');
 
   console.log('\n' + formatTable(results) + '\n');
+  const capped = Object.entries(results.scenarios).filter(([, s]) => s.capped);
+  if (capped.length) {
+    console.log(
+      `Low-sample (declared caps): ${capped.map(([name, s]) => `${name} (${samplingLabel(s)})`).join(', ')}`
+    );
+  }
   console.log(`Run took ${results.meta.duration_s} s. Results: ${outFile}`);
 
   // A scenario with any errored iteration counts as failed: its percentiles come
@@ -504,6 +542,20 @@ async function main() {
     if (opts.iterations < 10 || opts.warmup < 2) {
       throw new Error(
         `Refusing to save a baseline with --iterations ${opts.iterations} --warmup ${opts.warmup}; use at least 10 and 2.`
+      );
+    }
+    // Only a cap declared in scenarios.mjs may lower a scenario below the run's
+    // sample size, and every sample it asked for must be there.
+    const byName = new Map(scenarios.map((s) => [s.name, s]));
+    const undersampled = Object.entries(results.scenarios).filter(([name, s]) => {
+      const expected = effectiveSampling(byName.get(name), opts);
+      return (
+        s.iterations !== expected.iterations || s.warmup !== expected.warmup || s.n < s.iterations
+      );
+    });
+    if (undersampled.length) {
+      throw new Error(
+        `Refusing to save a baseline with undersampled scenario(s): ${undersampled.map(([n]) => n).join(', ')}.`
       );
     }
     writeFileSync(DEFAULT_BASELINE, JSON.stringify(results, null, 2) + '\n');

@@ -282,7 +282,7 @@ describe('captureScreenshot bench spans', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('records capture and encode spans without changing the result', async () => {
+  it('records capture and package spans without changing the result', async () => {
     const cdp = createMockCdp();
     vi.mocked(cdp.send).mockResolvedValue({ data: 'iVBORw0KGgo=' });
     vi.mocked(computeBase64ByteSize).mockReturnValue(8);
@@ -295,6 +295,6 @@ describe('captureScreenshot bench spans', () => {
 
     expect(traced).toEqual(untraced);
     const rec = JSON.parse(readFileSync(file, 'utf8').trim()) as BenchTraceRecord;
-    expect(Object.keys(rec.spans).sort()).toEqual(['capture', 'encode']);
+    expect(Object.keys(rec.spans).sort()).toEqual(['capture', 'package']);
   });
 });
