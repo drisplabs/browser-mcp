@@ -85,6 +85,9 @@ function toRecord(
 ): ParityRecord {
   const entries = [...results].map(([id, signals]) => [domPath(id, domNodes), signals] as const);
   entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  // Duplicate paths would collapse in Object.fromEntries and could hide a mismatch.
+  const duplicates = entries.map(([path]) => path).filter((p, i, all) => i > 0 && all[i - 1] === p);
+  expect(duplicates, 'DOM-path keys must be unique').toEqual([]);
   return { candidates: candidates.length, detected: Object.fromEntries(entries) };
 }
 
